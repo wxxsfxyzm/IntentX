@@ -5,26 +5,44 @@ package io.github.wxxsfxyzm.intentx.ui.page.main.catalog
 
 import android.graphics.Bitmap
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CheckableDropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,14 +52,22 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.Lifecycle
@@ -57,11 +83,12 @@ import io.github.wxxsfxyzm.intentx.domain.intent.IntentOperation
 import io.github.wxxsfxyzm.intentx.ui.navigation.LocalNavigator
 import io.github.wxxsfxyzm.intentx.ui.navigation.Route
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.menu.GroupedDropdownMenuPopup
-import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.TextFieldWidget
 import io.github.wxxsfxyzm.intentx.ui.util.CollectUiEvents
 import io.github.wxxsfxyzm.intentx.ui.util.ImeDismissalFocusScope
 import io.github.wxxsfxyzm.intentx.ui.util.clearFocusOnImeDismiss
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import timber.log.Timber
@@ -157,27 +184,141 @@ fun CatalogSearchField(packageName: String? = null, active: Boolean = true) {
     } else {
         route is Route.Activities && route.packageName == packageName
     }
+    val textFieldState = rememberTextFieldState(state.query)
+    LaunchedEffect(state.query) {
+        if (textFieldState.text.toString() != state.query) {
+            textFieldState.setTextAndPlaceCursorAtEnd(state.query)
+        }
+    }
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { query ->
+            if (query != viewModel.uiState.value.query) {
+                viewModel.dispatch(CatalogViewAction.SetQuery(query))
+            }
+        }
+    }
+    val placeholderText = stringResource(
+        when {
+            packageName != null && state.componentTab == IntentOperation.Broadcast -> R.string.search_receivers
+            packageName != null -> R.string.search_activities
+            state.searchActivities -> R.string.search_apps_and_activities
+            else -> R.string.search_apps
+        },
+    )
     ImeDismissalFocusScope(enabled = isCurrentPage) {
-        TextFieldWidget(
-            value = state.query,
-            onValueChange = { viewModel.dispatch(CatalogViewAction.SetQuery(it)) },
-            title = stringResource(
-                when {
-                    packageName != null && state.componentTab == IntentOperation.Broadcast -> R.string.search_receivers
-                    packageName != null -> R.string.search_activities
-                    state.searchActivities -> R.string.search_apps_and_activities
-                    else -> R.string.search_apps
-                },
-            ),
-            leadingContent = { Icon(Icons.Outlined.Search, null) },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            textFieldModifier = Modifier.clearFocusOnImeDismiss(),
-            useLabelAsPlaceholder = true,
+        CompactSearchBar(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            onSearch = { viewModel.dispatch(CatalogViewAction.SetQuery(it)) },
+            textFieldState = textFieldState,
+            placeholder = {
+                Text(
+                    text = placeholderText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            trailingIcon = if (textFieldState.text.isNotEmpty()) {
+                {
+                    IconButton(onClick = { textFieldState.clearText() }) {
+                        Icon(Icons.Outlined.Close, null)
+                    }
+                }
+            } else {
+                null
+            },
+            clearOnBack = isCurrentPage,
         )
     }
+}
+
+@Composable
+private fun CompactSearchBar(
+    modifier: Modifier = Modifier,
+    onSearch: (String) -> Unit,
+    textFieldState: TextFieldState,
+    placeholder: @Composable (() -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource? = null,
+    shape: Shape = SearchBarDefaults.inputFieldShape,
+    requestFocus: Boolean = false,
+    onFocusRequestHandled: () -> Unit = {},
+    clearOnBack: Boolean = true,
+) {
+    val focusManager = LocalFocusManager.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    @Suppress("NAME_SHADOWING")
+    val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val colors = SearchBarDefaults.inputFieldColors(
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    )
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(requestFocus) {
+        if (requestFocus) {
+            delay(100.milliseconds)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                focusRequester.requestFocus()
+            }
+            onFocusRequestHandled()
+        }
+    }
+
+    BackHandler(enabled = clearOnBack && textFieldState.text.isNotEmpty()) {
+        textFieldState.clearText()
+    }
+
+    BasicTextField(
+        state = textFieldState,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .heightIn(0.dp, 45.dp)
+            .clearFocusOnImeDismiss()
+            .focusRequester(focusRequester),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(
+            color = MaterialTheme.colorScheme.onSurface,
+        ),
+        interactionSource = interactionSource,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        onKeyboardAction = {
+            onSearch(textFieldState.text.toString())
+            focusManager.clearFocus()
+        },
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        decorator = TextFieldDefaults.decorator(
+            state = textFieldState,
+            placeholder = placeholder,
+            leadingIcon = leadingIcon?.let { leading ->
+                { Box(Modifier.offset(x = 4.dp)) { leading() } }
+            },
+            trailingIcon = trailingIcon?.let { trailing ->
+                { Box(Modifier.offset(x = (-4).dp)) { trailing() } }
+            },
+            colors = colors,
+            contentPadding = PaddingValues(),
+            container = {
+                val containerColor by animateColorAsState(
+                    targetValue = colors.containerColor(
+                        enabled = true,
+                        isError = false,
+                        focused = focused,
+                    ),
+                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                )
+                Box(Modifier.background(containerColor, shape))
+            },
+            enabled = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            interactionSource = interactionSource,
+            outputTransformation = null,
+        ),
+    )
 }
 
 @Composable
