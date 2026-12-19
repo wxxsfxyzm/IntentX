@@ -2,10 +2,6 @@
 // Copyright (C) 2026 IntentX contributors
 package io.github.wxxsfxyzm.intentx.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -18,6 +14,7 @@ import io.github.wxxsfxyzm.intentx.ui.page.main.settings.preferred.authorization
 import io.github.wxxsfxyzm.intentx.ui.page.main.settings.preferred.authorization.AuthorizationViewState
 import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
 import io.github.wxxsfxyzm.intentx.ui.theme.LocalWindowLayoutInfo
+import io.github.wxxsfxyzm.intentx.ui.theme.Os4OverlayHost
 import io.github.wxxsfxyzm.intentx.ui.theme.rememberWindowLayoutInfo
 
 data class AuthorizationUi(
@@ -41,20 +38,17 @@ fun IntentXRoot(
         LocalAuthorizationUi provides authorization,
     ) {
         InstallerTheme(
-            useMiuix = false,
+            useMiuix = state.useMiuix,
             themeMode = state.themeMode,
             usePureBlack = state.usePureBlack,
             paletteStyle = state.paletteStyle,
             colorSpec = state.colorSpec,
             useDynamicColor = state.useDynamicColor,
-            useMiuixMonet = false,
+            useMiuixMonet = state.useMiuixMonet,
             seedColor = Color(state.seedColor),
         ) {
-            Box(
-                modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
-            ) {
+            // Keep the navigation subtree in the same scaffold slot when the theme changes.
+            Os4OverlayHost(useBlur = state.useMiuix && state.useBlur, modifier = modifier) {
                 InstallerNavContainer(state)
             }
         }

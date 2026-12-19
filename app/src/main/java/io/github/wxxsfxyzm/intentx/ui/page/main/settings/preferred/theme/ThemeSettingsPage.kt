@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0
 // Copyright (C) 2026 IntentX contributors
-@file:OptIn(ExperimentalMaterial3Api::class)
 
 package io.github.wxxsfxyzm.intentx.ui.page.main.settings.preferred.theme
 
@@ -20,9 +19,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,21 +26,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.twotone.InvertColors
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -65,18 +50,18 @@ import io.github.wxxsfxyzm.intentx.domain.settings.model.preferences.theme.Palet
 import io.github.wxxsfxyzm.intentx.domain.settings.model.preferences.theme.ThemeMode
 import io.github.wxxsfxyzm.intentx.ui.icons.AppIcons
 import io.github.wxxsfxyzm.intentx.ui.navigation.LocalNavigator
+import io.github.wxxsfxyzm.intentx.ui.page.main.IntentXPageScaffold
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageChoiceRow
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageDialog
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageDialogAction
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.card.ColorSwatchPreview
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.BaseItemContainer
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.BaseWidget
-import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.ExpressiveBackButton
+import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.RadioButtonWidget
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.SegmentedColumn
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.SwitchWidget
-import io.github.wxxsfxyzm.intentx.ui.theme.getMaterial3AppBarColor
-import io.github.wxxsfxyzm.intentx.ui.theme.installerMaterial3BlurEffect
-import io.github.wxxsfxyzm.intentx.ui.theme.rememberMaterial3BlurBackdrop
 import io.github.wxxsfxyzm.intentx.ui.util.CollectUiEvents
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.blur.layerBackdrop
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -94,8 +79,7 @@ fun ThemeSettingsPage(viewModel: ThemeSettingsViewModel = koinViewModel()) {
 
 @Composable
 private fun ThemeSettingsContent(uiState: ThemeSettingsState, onAction: (ThemeSettingsAction) -> Unit, onBack: () -> Unit) {
-    val topAppBarState = rememberTopAppBarState(-154f, -154f) // from debugger
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
+    val showPalette = !uiState.useMiuix || uiState.useMiuixMonet
 
     var showHideLauncherIconDialog by remember { mutableStateOf(false) }
     var showPaletteDialog by remember { mutableStateOf(false) }
@@ -103,83 +87,53 @@ private fun ThemeSettingsContent(uiState: ThemeSettingsState, onAction: (ThemeSe
     var showPredictiveBackAnimationDialog by remember { mutableStateOf(false) }
     var showPredictiveBackExitDirectionDialog by remember { mutableStateOf(false) }
 
-    if (showPredictiveBackAnimationDialog) {
-        PredictiveBackAnimationDialog(
-            currentAnimation = uiState.predictiveBackAnimation,
-            onDismiss = { showPredictiveBackAnimationDialog = false },
-            onSelect = { animation ->
-                onAction(ThemeSettingsAction.SetPredictiveBackAnimation(animation))
-                showPredictiveBackAnimationDialog = false
-            },
-        )
-    }
-
-    if (showPredictiveBackExitDirectionDialog) {
-        PredictiveBackExitDirectionDialog(
-            currentDirection = uiState.predictiveBackExitDirection,
-            onDismiss = { showPredictiveBackExitDirectionDialog = false },
-            onSelect = { direction ->
-                onAction(ThemeSettingsAction.SetPredictiveBackExitDirection(direction))
-                showPredictiveBackExitDirectionDialog = false
-            },
-        )
-    }
-
-    if (showPaletteDialog) {
-        PaletteStyleDialog(
-            currentStyle = uiState.paletteStyle,
-            onDismiss = { showPaletteDialog = false },
-            onSelect = { style ->
-                onAction(ThemeSettingsAction.SetPaletteStyle(style))
-                showPaletteDialog = false
-            },
-        )
-    }
-
-    if (showThemeModeDialog) {
-        ThemeModeDialog(
-            currentMode = uiState.themeMode,
-            onDismiss = { showThemeModeDialog = false },
-            onSelect = { mode ->
-                onAction(ThemeSettingsAction.SetThemeMode(mode))
-                showThemeModeDialog = false
-            },
-        )
-    }
-
-    val backdrop = rememberMaterial3BlurBackdrop(uiState.useBlur)
-
-    Scaffold(
-        modifier = Modifier
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
-            .fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        topBar = {
-            LargeFlexibleTopAppBar(
-                modifier = Modifier.installerMaterial3BlurEffect(backdrop),
-                windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp)),
-                title = {
-                    Text(stringResource(R.string.theme_settings))
-                },
-                navigationIcon = {
-                    Row {
-                        ExpressiveBackButton(onClick = onBack)
-                        Spacer(modifier = Modifier.size(16.dp))
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = backdrop.getMaterial3AppBarColor(),
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    scrolledContainerColor = backdrop.getMaterial3AppBarColor(),
-                ),
-            )
+    PredictiveBackAnimationDialog(
+        show = showPredictiveBackAnimationDialog,
+        currentAnimation = uiState.predictiveBackAnimation,
+        onDismiss = { showPredictiveBackAnimationDialog = false },
+        onSelect = { animation ->
+            onAction(ThemeSettingsAction.SetPredictiveBackAnimation(animation))
+            showPredictiveBackAnimationDialog = false
         },
-    ) { paddingValues ->
+    )
+
+    PredictiveBackExitDirectionDialog(
+        show = showPredictiveBackExitDirectionDialog,
+        currentDirection = uiState.predictiveBackExitDirection,
+        onDismiss = { showPredictiveBackExitDirectionDialog = false },
+        onSelect = { direction ->
+            onAction(ThemeSettingsAction.SetPredictiveBackExitDirection(direction))
+            showPredictiveBackExitDirectionDialog = false
+        },
+    )
+
+    PaletteStyleDialog(
+        show = showPaletteDialog,
+        currentStyle = uiState.paletteStyle,
+        onDismiss = { showPaletteDialog = false },
+        onSelect = { style ->
+            onAction(ThemeSettingsAction.SetPaletteStyle(style))
+            showPaletteDialog = false
+        },
+    )
+
+    ThemeModeDialog(
+        show = showThemeModeDialog,
+        currentMode = uiState.themeMode,
+        onDismiss = { showThemeModeDialog = false },
+        onSelect = { mode ->
+            onAction(ThemeSettingsAction.SetThemeMode(mode))
+            showThemeModeDialog = false
+        },
+    )
+
+    IntentXPageScaffold(
+        title = stringResource(R.string.theme_settings),
+        useBlur = uiState.useBlur,
+        onBack = onBack,
+    ) { pageModifier, paddingValues ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(backdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier),
+            modifier = pageModifier,
             contentPadding = paddingValues,
         ) {
             // --- Group 1: UI Style Selection ---
@@ -187,8 +141,32 @@ private fun ThemeSettingsContent(uiState: ThemeSettingsState, onAction: (ThemeSe
                 SegmentedColumn(
                     title = stringResource(R.string.theme_settings_ui_style),
                 ) {
-                    // Option 3: Floating Bottom Bar
                     item {
+                        RadioButtonWidget(
+                            title = stringResource(R.string.theme_settings_google_ui),
+                            iconPlaceholder = false,
+                            selected = !uiState.useMiuix,
+                            onClick = { onAction(ThemeSettingsAction.SetUseMiuix(false)) },
+                        )
+                    }
+                    item {
+                        RadioButtonWidget(
+                            title = stringResource(R.string.theme_settings_miuix),
+                            iconPlaceholder = false,
+                            selected = uiState.useMiuix,
+                            onClick = { onAction(ThemeSettingsAction.SetUseMiuix(true)) },
+                        )
+                    }
+                    item(animatedVisibility = uiState.useMiuix) {
+                        SwitchWidget(
+                            iconPlaceholder = false,
+                            title = stringResource(R.string.theme_settings_miuix_monet),
+                            description = stringResource(R.string.theme_settings_miuix_monet_desc),
+                            checked = uiState.useMiuixMonet,
+                            onCheckedChange = { onAction(ThemeSettingsAction.SetUseMiuixMonet(it)) },
+                        )
+                    }
+                    item(animatedVisibility = !uiState.useMiuix) {
                         SwitchWidget(
                             iconPlaceholder = false,
                             title = stringResource(R.string.theme_settings_use_apple_floating_bar),
@@ -202,10 +180,9 @@ private fun ThemeSettingsContent(uiState: ThemeSettingsState, onAction: (ThemeSe
                 }
             }
 
-            // --- Group 2: Google UI Options ---
             item {
                 SegmentedColumn(
-                    title = stringResource(R.string.theme_settings_google_ui),
+                    title = stringResource(if (uiState.useMiuix) R.string.theme_settings_miuix else R.string.theme_settings_google_ui),
                 ) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         item {
@@ -220,7 +197,7 @@ private fun ThemeSettingsContent(uiState: ThemeSettingsState, onAction: (ThemeSe
                     }
                     item {
                         BaseWidget(
-                            icon = Icons.Default.DarkMode,
+                            icon = AppIcons.DarkMode,
                             title = stringResource(R.string.theme_settings_theme_mode),
                             description = when (uiState.themeMode) {
                                 ThemeMode.LIGHT -> stringResource(R.string.theme_settings_theme_mode_light)
@@ -232,14 +209,14 @@ private fun ThemeSettingsContent(uiState: ThemeSettingsState, onAction: (ThemeSe
                     }
                     item(animatedVisibility = uiState.themeMode != ThemeMode.LIGHT) {
                         SwitchWidget(
-                            icon = Icons.Default.Contrast,
+                            icon = AppIcons.PureBlack,
                             title = stringResource(R.string.theme_settings_pure_black),
                             description = stringResource(R.string.theme_settings_pure_black_desc),
                             checked = uiState.usePureBlack,
                             onCheckedChange = { onAction(ThemeSettingsAction.SetUsePureBlack(it)) },
                         )
                     }
-                    item {
+                    item(animatedVisibility = showPalette) {
                         BaseWidget(
                             icon = AppIcons.Palette,
                             title = stringResource(R.string.theme_settings_palette_style),
@@ -247,10 +224,10 @@ private fun ThemeSettingsContent(uiState: ThemeSettingsState, onAction: (ThemeSe
                             onClick = { showPaletteDialog = true },
                         )
                     }
-                    item { ColorSpecSelector(uiState, onAction) }
-                    item {
+                    item(animatedVisibility = showPalette) { ColorSpecSelector(uiState, onAction) }
+                    item(animatedVisibility = showPalette) {
                         SwitchWidget(
-                            icon = Icons.TwoTone.InvertColors,
+                            icon = AppIcons.DynamicColor,
                             title = stringResource(R.string.theme_settings_dynamic_color),
                             description = stringResource(R.string.theme_settings_dynamic_color_desc),
                             checked = uiState.useDynamicColor,
@@ -263,7 +240,7 @@ private fun ThemeSettingsContent(uiState: ThemeSettingsState, onAction: (ThemeSe
             // --- Group 3: Theme Color (Manual Selection) ---
             item {
                 AnimatedVisibility(
-                    visible = !uiState.useDynamicColor,
+                    visible = showPalette && !uiState.useDynamicColor,
                     enter = fadeIn(animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)) +
                         expandVertically(animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)),
                     exit = fadeOut(animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing)) +
@@ -350,172 +327,107 @@ private fun ThemeSettingsContent(uiState: ThemeSettingsState, onAction: (ThemeSe
 }
 
 @Composable
-fun PaletteStyleDialog(currentStyle: PaletteStyle, onDismiss: () -> Unit, onSelect: (PaletteStyle) -> Unit) {
-    AlertDialog(
+private fun <T> ChoiceDialog(
+    show: Boolean,
+    title: String,
+    options: List<T>,
+    current: T,
+    label: @Composable (T) -> String,
+    onDismiss: () -> Unit,
+    onSelect: (T) -> Unit,
+) {
+    PageDialog(
+        show = show,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.theme_settings_palette_style_desc)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                PaletteStyle.entries.forEach { style ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(style) }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = (style == currentStyle),
-                            onClick = { onSelect(style) },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(style.displayName)
-                    }
-                }
+        title = title,
+        dismiss = PageDialogAction(stringResource(R.string.close), onDismiss),
+    ) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            options.forEach { option ->
+                PageChoiceRow(text = label(option), selected = option == current, onClick = { onSelect(option) })
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close))
-            }
-        },
+        }
+    }
+}
+
+@Composable
+fun PaletteStyleDialog(show: Boolean, currentStyle: PaletteStyle, onDismiss: () -> Unit, onSelect: (PaletteStyle) -> Unit) {
+    ChoiceDialog(
+        show = show,
+        title = stringResource(R.string.theme_settings_palette_style_desc),
+        options = PaletteStyle.entries,
+        current = currentStyle,
+        label = { it.displayName },
+        onDismiss = onDismiss,
+        onSelect = onSelect,
     )
 }
 
 @Composable
 fun PredictiveBackAnimationDialog(
+    show: Boolean,
     currentAnimation: PredictiveBackAnimation,
     onDismiss: () -> Unit,
     onSelect: (PredictiveBackAnimation) -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.theme_settings_predictive_back_animation_desc)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                PredictiveBackAnimation.entries.forEach { animation ->
-                    val animationText = when (animation) {
-                        PredictiveBackAnimation.None -> stringResource(R.string.theme_settings_predictive_back_animation_none)
-
-                        PredictiveBackAnimation.AOSP -> stringResource(R.string.theme_settings_predictive_back_animation_aosp)
-
-                        PredictiveBackAnimation.MIUIX -> stringResource(R.string.theme_settings_predictive_back_animation_miuix)
-
-                        PredictiveBackAnimation.Scale -> stringResource(R.string.theme_settings_predictive_back_animation_scale)
-
-                        PredictiveBackAnimation.Classic -> stringResource(
-                            R.string.theme_settings_predictive_back_animation_ksu_classic,
-                        )
-                    }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(animation) }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = (animation == currentAnimation),
-                            onClick = { onSelect(animation) },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(animationText)
-                    }
-                }
+    ChoiceDialog(
+        show = show,
+        title = stringResource(R.string.theme_settings_predictive_back_animation_desc),
+        options = PredictiveBackAnimation.entries,
+        current = currentAnimation,
+        label = { animation ->
+            when (animation) {
+                PredictiveBackAnimation.None -> stringResource(R.string.theme_settings_predictive_back_animation_none)
+                PredictiveBackAnimation.AOSP -> stringResource(R.string.theme_settings_predictive_back_animation_aosp)
+                PredictiveBackAnimation.MIUIX -> stringResource(R.string.theme_settings_predictive_back_animation_miuix)
+                PredictiveBackAnimation.Scale -> stringResource(R.string.theme_settings_predictive_back_animation_scale)
+                PredictiveBackAnimation.Classic -> stringResource(R.string.theme_settings_predictive_back_animation_ksu_classic)
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close))
-            }
-        },
+        onDismiss = onDismiss,
+        onSelect = onSelect,
     )
 }
 
 @Composable
 fun PredictiveBackExitDirectionDialog(
+    show: Boolean,
     currentDirection: PredictiveBackExitDirection,
     onDismiss: () -> Unit,
     onSelect: (PredictiveBackExitDirection) -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.theme_settings_predictive_back_exit_direction_desc)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                PredictiveBackExitDirection.entries.forEach { direction ->
-                    val directionText = when (direction) {
-                        PredictiveBackExitDirection.FOLLOW_GESTURE -> stringResource(
-                            R.string.theme_settings_predictive_back_exit_direction_follow_gesture,
-                        )
-
-                        PredictiveBackExitDirection.ALWAYS_RIGHT -> stringResource(
-                            R.string.theme_settings_predictive_back_exit_direction_always_right,
-                        )
-
-                        PredictiveBackExitDirection.ALWAYS_LEFT -> stringResource(
-                            R.string.theme_settings_predictive_back_exit_direction_always_left,
-                        )
-                    }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(direction) }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = (direction == currentDirection),
-                            onClick = { onSelect(direction) },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(directionText)
-                    }
-                }
+    ChoiceDialog(
+        show = show,
+        title = stringResource(R.string.theme_settings_predictive_back_exit_direction_desc),
+        options = PredictiveBackExitDirection.entries,
+        current = currentDirection,
+        label = { direction ->
+            when (direction) {
+                PredictiveBackExitDirection.FOLLOW_GESTURE -> stringResource(R.string.theme_settings_predictive_back_exit_direction_follow_gesture)
+                PredictiveBackExitDirection.ALWAYS_RIGHT -> stringResource(R.string.theme_settings_predictive_back_exit_direction_always_right)
+                PredictiveBackExitDirection.ALWAYS_LEFT -> stringResource(R.string.theme_settings_predictive_back_exit_direction_always_left)
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close))
-            }
-        },
+        onDismiss = onDismiss,
+        onSelect = onSelect,
     )
 }
 
 @Composable
-fun ThemeModeDialog(currentMode: ThemeMode, onDismiss: () -> Unit, onSelect: (ThemeMode) -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.theme_settings_theme_mode_desc)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                ThemeMode.entries.forEach { mode ->
-                    val modeText = when (mode) {
-                        ThemeMode.LIGHT -> stringResource(R.string.theme_settings_theme_mode_light)
-                        ThemeMode.DARK -> stringResource(R.string.theme_settings_theme_mode_dark)
-                        ThemeMode.SYSTEM -> stringResource(R.string.theme_settings_theme_mode_system)
-                    }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(mode) }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = (mode == currentMode),
-                            onClick = { onSelect(mode) },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(modeText)
-                    }
-                }
+fun ThemeModeDialog(show: Boolean, currentMode: ThemeMode, onDismiss: () -> Unit, onSelect: (ThemeMode) -> Unit) {
+    ChoiceDialog(
+        show = show,
+        title = stringResource(R.string.theme_settings_theme_mode_desc),
+        options = ThemeMode.entries,
+        current = currentMode,
+        label = { mode ->
+            when (mode) {
+                ThemeMode.LIGHT -> stringResource(R.string.theme_settings_theme_mode_light)
+                ThemeMode.DARK -> stringResource(R.string.theme_settings_theme_mode_dark)
+                ThemeMode.SYSTEM -> stringResource(R.string.theme_settings_theme_mode_system)
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close))
-            }
-        },
+        onDismiss = onDismiss,
+        onSelect = onSelect,
     )
 }

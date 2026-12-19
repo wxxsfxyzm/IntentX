@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -33,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.wxxsfxyzm.intentx.domain.settings.model.preferences.theme.PaletteStyle
 import io.github.wxxsfxyzm.intentx.domain.settings.model.preferences.theme.ThemeColorSpec
+import io.github.wxxsfxyzm.intentx.ui.icons.AppIcons
 import io.github.wxxsfxyzm.intentx.ui.theme.material.RawColor
 import io.github.wxxsfxyzm.intentx.ui.theme.material.dynamicColorScheme
 import io.github.wxxsfxyzm.intentx.ui.util.getDisplayName
@@ -151,7 +150,7 @@ private fun FullSwatchContent(scheme: ColorScheme, isSelected: Boolean) {
             ) {
                 if (isSelected) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = AppIcons.Check,
                         contentDescription = null,
                         tint = scheme.inversePrimary,
                         modifier = Modifier.size(16.dp),
@@ -187,7 +186,7 @@ private fun FallbackSwatchContent(baseColor: Color, isSelected: Boolean) {
             ) {
                 if (isSelected) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = AppIcons.Check,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(16.dp),

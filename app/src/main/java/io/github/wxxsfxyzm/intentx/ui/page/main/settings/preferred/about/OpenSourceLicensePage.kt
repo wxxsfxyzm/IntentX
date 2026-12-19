@@ -8,29 +8,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -53,19 +47,20 @@ import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryDetailMode
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryRow
 import io.github.wxxsfxyzm.intentx.R
 import io.github.wxxsfxyzm.intentx.ui.navigation.LocalNavigator
-import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.ExpressiveBackButton
+import io.github.wxxsfxyzm.intentx.ui.page.main.IntentXPageScaffold
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageDialog
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageDialogAction
+import io.github.wxxsfxyzm.intentx.ui.page.main.rememberRetained
 import io.github.wxxsfxyzm.intentx.ui.theme.CornerRadius
-import io.github.wxxsfxyzm.intentx.ui.theme.getMaterial3AppBarColor
-import io.github.wxxsfxyzm.intentx.ui.theme.installerMaterial3BlurEffect
-import io.github.wxxsfxyzm.intentx.ui.theme.rememberMaterial3BlurBackdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OpenSourceLicensePage(useBlur: Boolean) {
     val navigator = LocalNavigator.current
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
 
     // from https://github.com/mikepenz/AboutLibraries#setup
     // Android: Provide resource identifier for the `R.raw.aboutlibraries` file.
@@ -74,38 +69,14 @@ fun OpenSourceLicensePage(useBlur: Boolean) {
 
     var selectedLibrary by remember { mutableStateOf<Library?>(null) }
 
-    val backdrop = rememberMaterial3BlurBackdrop(useBlur)
-
-    Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        topBar = {
-            LargeFlexibleTopAppBar(
-                modifier = Modifier.installerMaterial3BlurEffect(backdrop),
-                windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = 12.dp)),
-                title = { Text(text = stringResource(id = R.string.open_source_license)) },
-                scrollBehavior = scrollBehavior,
-                navigationIcon = {
-                    Row {
-                        ExpressiveBackButton { navigator.pop() }
-                        Spacer(modifier = Modifier.size(16.dp))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = backdrop.getMaterial3AppBarColor(),
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    scrolledContainerColor = backdrop.getMaterial3AppBarColor(),
-                ),
-            )
-        },
-    ) { paddingValues ->
+    IntentXPageScaffold(
+        title = stringResource(R.string.open_source_license),
+        useBlur = useBlur,
+        onBack = { navigator.pop() },
+    ) { pageModifier, paddingValues ->
         LibrariesContainer(
             libraries = libraries,
-            modifier = Modifier
-                .fillMaxSize()
-                .then(backdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier),
+            modifier = pageModifier,
             contentPadding = paddingValues + PaddingValues(horizontal = 16.dp),
             colors = LibraryDefaults.libraryColors(
                 libraryBackgroundColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -135,7 +106,40 @@ fun OpenSourceLicensePage(useBlur: Boolean) {
             },
         )
 
-        if (selectedLibrary != null) {
+        val shownLibrary = rememberRetained(selectedLibrary)
+        if (InstallerTheme.useMiuix) {
+            val uriHandler = LocalUriHandler.current
+            val website = shownLibrary?.website?.takeIf(String::isNotBlank)
+            PageDialog(
+                show = selectedLibrary != null,
+                onDismissRequest = { selectedLibrary = null },
+                title = shownLibrary?.name.orEmpty(),
+                confirm = PageDialogAction(stringResource(R.string.close), { selectedLibrary = null }),
+                dismiss = website?.let { url -> PageDialogAction(stringResource(R.string.visit_home_page), { uriHandler.openUri(url) }) },
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    shownLibrary?.licenses?.forEach { license ->
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
+                            MiuixText(
+                                text = license.name,
+                                style = MiuixTheme.textStyles.headline2,
+                                color = MiuixTheme.colorScheme.primary,
+                                modifier = Modifier.clickable(enabled = license.url != null) { license.url?.let(uriHandler::openUri) },
+                            )
+                            Spacer(modifier = Modifier.size(8.dp))
+                            MiuixText(
+                                text = license.licenseContent ?: stringResource(R.string.no_license_text),
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    }
+                }
+            }
+        } else if (selectedLibrary != null) {
             val library = selectedLibrary!!
             val uriHandler = LocalUriHandler.current
             AlertDialog(

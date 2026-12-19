@@ -53,6 +53,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import io.github.wxxsfxyzm.intentx.ui.theme.CornerRadius
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * A [CompositionLocal] that provides the dynamically calculated [Shape] for items
@@ -138,13 +140,14 @@ fun BaseWidget(
 
     val baseShape = LocalSegmentedItemShape.current
 
-    val backgroundColor = if (selected) {
+    val highlightSelection = selected && !InstallerTheme.useMiuix
+    val backgroundColor = if (highlightSelection) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
         MaterialTheme.colorScheme.surfaceBright
     }
 
-    val baseContentColor = if (selected) {
+    val baseContentColor = if (highlightSelection) {
         MaterialTheme.colorScheme.contentColorFor(MaterialTheme.colorScheme.primaryContainer)
     } else {
         MaterialTheme.colorScheme.onSurface
@@ -203,6 +206,7 @@ fun BaseWidget(
         .fillMaxWidth()
         .heightIn(min = adaptiveMinHeight)
 
+    val customLeadingContent = leadingContent
     val leadingContent: (@Composable () -> Unit)? =
         if (icon != null || iconPlaceholder || leadingContent != null) {
             {
@@ -316,6 +320,41 @@ fun BaseWidget(
                 supportingContent()
             }
         }
+    }
+
+    if (InstallerTheme.useMiuix) {
+        Os4BaseWidget(
+            modifier = modifier,
+            shape = baseShape,
+            icon = icon,
+            iconColor = iconColor,
+            title = title,
+            description = description,
+            descriptionColor = when {
+                isError -> MiuixTheme.colorScheme.error
+                descriptionColor != null -> descriptionColor
+                else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+            },
+            enabled = enabled,
+            onClick = onClick?.let { callback ->
+                { point: Offset ->
+                    clickHaptic?.let { haptic.performHapticFeedback(it) }
+                    callback(point)
+                }
+            },
+            onLongClick = onLongClick?.let { callback ->
+                { point: Offset ->
+                    clickHaptic?.let { haptic.performHapticFeedback(it) }
+                    callback(point)
+                }
+            },
+            leadingContent = customLeadingContent,
+            foreContent = foreContent,
+            descriptionColumnContent = descriptionColumnContent,
+            trailing = trailing,
+            interactionSource = interactionSource,
+        )
+        return
     }
 
     if (onClick != null || onLongClick != null) {

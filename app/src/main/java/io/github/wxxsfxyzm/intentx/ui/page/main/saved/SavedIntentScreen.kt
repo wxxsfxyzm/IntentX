@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,18 +18,13 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,8 +43,18 @@ import io.github.wxxsfxyzm.intentx.ui.EmptyPanel
 import io.github.wxxsfxyzm.intentx.ui.icons.AppIcons
 import io.github.wxxsfxyzm.intentx.ui.navigation.LocalNavigator
 import io.github.wxxsfxyzm.intentx.ui.navigation.Route
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageBodyText
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageDialog
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageDialogAction
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageIconButton
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageInlineIconButton
+import io.github.wxxsfxyzm.intentx.ui.page.main.rememberRetained
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
 import io.github.wxxsfxyzm.intentx.ui.util.CollectUiEvents
 import org.koin.androidx.compose.koinViewModel
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixDivider
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SavedIntentScreen(
@@ -105,23 +111,22 @@ fun SavedIntentScreen(
             }
         }
     }
-    deleting?.let { profile ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.profile_delete_title)) },
-            text = { Text(stringResource(R.string.profile_delete_message, profile.name)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.delete(profile.id)
-                    deleting = null
-                }) {
-                    Text(stringResource(R.string.delete))
-                }
+    val shownDeletion = rememberRetained(deleting)
+    PageDialog(
+        show = deleting != null,
+        onDismissRequest = { deleting = null },
+        title = stringResource(R.string.profile_delete_title),
+        confirm = PageDialogAction(
+            text = stringResource(R.string.delete),
+            destructive = true,
+            onClick = {
+                deleting?.let { viewModel.delete(it.id) }
+                deleting = null
             },
-            dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
+        ),
+        dismiss = PageDialogAction(stringResource(R.string.cancel), { deleting = null }),
+    ) {
+        PageBodyText(stringResource(R.string.profile_delete_message, shownDeletion?.name.orEmpty()))
     }
 }
 
@@ -134,16 +139,16 @@ private fun SavedIntentCard(
     onDelete: () -> Unit,
     onExport: () -> Unit,
 ) {
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-    ) {
+    SavedCardSurface {
         Column(
             modifier = Modifier.padding(vertical = 16.dp, horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column {
-                Text(profile.name, style = MaterialTheme.typography.titleMediumEmphasized)
+                Text(
+                    profile.name,
+                    style = if (InstallerTheme.useMiuix) MiuixTheme.textStyles.headline1 else MaterialTheme.typography.titleMediumEmphasized,
+                )
                 Text(
                     stringResource(
                         when (profile.kind) {
@@ -160,25 +165,46 @@ private fun SavedIntentCard(
                 }
             }
         }
-        HorizontalDivider(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            color = MaterialTheme.colorScheme.outline,
-        )
+        if (InstallerTheme.useMiuix) {
+            MiuixDivider(Modifier.padding(horizontal = 24.dp))
+        } else {
+            HorizontalDivider(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            IconButton(onClick = onLaunch) {
-                Icon(Icons.Outlined.PlayArrow, stringResource(if (profile.operation == IntentOperation.Activity) R.string.launch else R.string.send_broadcast))
+            PageInlineIconButton(onClick = onLaunch) {
+                Icon(AppIcons.Launch, stringResource(if (profile.operation == IntentOperation.Activity) R.string.launch else R.string.send_broadcast))
             }
-            IconButton(onClick = onEdit) { Icon(AppIcons.Edit, stringResource(R.string.edit)) }
-            IconButton(onClick = onDelete) { Icon(AppIcons.Delete, stringResource(R.string.delete)) }
-            IconButton(onClick = onExport) { Icon(AppIcons.Export, stringResource(R.string.export_profiles)) }
+            PageInlineIconButton(onClick = onEdit) { Icon(AppIcons.Edit, stringResource(R.string.edit)) }
+            PageInlineIconButton(onClick = onDelete) { Icon(AppIcons.Delete, stringResource(R.string.delete)) }
+            PageInlineIconButton(onClick = onExport) { Icon(AppIcons.Export, stringResource(R.string.export_profiles)) }
         }
     }
 }
 
 @Composable
+private fun SavedCardSurface(content: @Composable ColumnScope.() -> Unit) {
+    if (InstallerTheme.useMiuix) {
+        MiuixCard(
+            modifier = Modifier.fillMaxWidth(),
+            insideMargin = PaddingValues(),
+            content = content,
+        )
+    } else {
+        ElevatedCard(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+            content = content,
+        )
+    }
+}
+
+@Composable
 fun SavedIntentExportAction(viewModel: ProfileExportViewModel = koinViewModel()) {
-    IconButton(onClick = { viewModel.export() }) { Icon(AppIcons.Export, stringResource(R.string.export_profiles)) }
+    PageIconButton(onClick = { viewModel.export() }) { Icon(AppIcons.Export, stringResource(R.string.export_profiles)) }
 }

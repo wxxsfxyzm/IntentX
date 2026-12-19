@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,9 +28,14 @@ import io.github.wxxsfxyzm.intentx.domain.intent.IntentOperation
 import io.github.wxxsfxyzm.intentx.domain.intent.ProfileKind
 import io.github.wxxsfxyzm.intentx.ui.navigation.LocalNavigator
 import io.github.wxxsfxyzm.intentx.ui.navigation.Route
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageButton
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageButtonStyle
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageCheckbox
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.BaseItemContainer
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.BaseWidget
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.SegmentedColumn
+import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.TextFieldWidget
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
 import io.github.wxxsfxyzm.intentx.ui.util.CollectUiEvents
 import io.github.wxxsfxyzm.intentx.ui.util.clearFocusOnImeDismiss
 import org.koin.androidx.compose.koinViewModel
@@ -68,22 +71,37 @@ private fun ImportContent(state: ImportViewState, onAction: (ImportViewAction) -
                     BaseWidget(title = stringResource(R.string.import_select_file), iconPlaceholder = false, enabled = !state.busy, onClick = { onSelectFile() })
                 }
                 item(key = "text") {
-                    BaseItemContainer {
-                        OutlinedTextField(
-                            state.input,
-                            { onAction(ImportViewAction.Input(it)) },
-                            label = { Text(stringResource(R.string.import_text)) },
-                            minLines = 3,
-                            maxLines = 8,
+                    if (InstallerTheme.useMiuix) {
+                        TextFieldWidget(
+                            value = state.input,
+                            onValueChange = { onAction(ImportViewAction.Input(it)) },
+                            title = stringResource(R.string.import_text),
                             enabled = !state.busy,
-                            modifier = Modifier.fillMaxWidth().clearFocusOnImeDismiss().padding(12.dp),
+                            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 8),
+                            textFieldModifier = Modifier.clearFocusOnImeDismiss(),
                         )
+                    } else {
+                        BaseItemContainer {
+                            OutlinedTextField(
+                                state.input,
+                                { onAction(ImportViewAction.Input(it)) },
+                                label = { Text(stringResource(R.string.import_text)) },
+                                minLines = 3,
+                                maxLines = 8,
+                                enabled = !state.busy,
+                                modifier = Modifier.fillMaxWidth().clearFocusOnImeDismiss().padding(12.dp),
+                            )
+                        }
                     }
                 }
             }
-            TextButton(onClick = { onAction(ImportViewAction.Preview) }, enabled = !state.busy && state.input.isNotBlank(), modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.import_preview))
-            }
+            PageButton(
+                text = stringResource(R.string.import_preview),
+                onClick = { onAction(ImportViewAction.Preview) },
+                enabled = !state.busy && state.input.isNotBlank(),
+                style = PageButtonStyle.Text,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
             state.error?.let { Text(it, Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.error) }
         }
         if (state.entries.isNotEmpty()) {
@@ -115,15 +133,18 @@ private fun ImportContent(state: ImportViewState, onAction: (ImportViewAction) -
                             iconPlaceholder = false,
                             enabled = !state.busy,
                             onClick = { onAction(ImportViewAction.Review(index)) },
-                            trailingContent = { Checkbox(index in state.selected, { onAction(ImportViewAction.Toggle(index)) }, enabled = !state.busy) },
+                            trailingContent = { PageCheckbox(index in state.selected, { onAction(ImportViewAction.Toggle(index)) }, enabled = !state.busy) },
                         )
                     }
                 }
             }
             item(key = "save") {
-                Button(onClick = { onAction(ImportViewAction.SaveSelected) }, enabled = !state.busy && state.selected.isNotEmpty(), modifier = Modifier.padding(24.dp).fillMaxWidth()) {
-                    Text(stringResource(R.string.import_selected))
-                }
+                PageButton(
+                    text = stringResource(R.string.import_selected),
+                    onClick = { onAction(ImportViewAction.SaveSelected) },
+                    enabled = !state.busy && state.selected.isNotEmpty(),
+                    modifier = Modifier.padding(24.dp).fillMaxWidth(),
+                )
             }
         }
     }

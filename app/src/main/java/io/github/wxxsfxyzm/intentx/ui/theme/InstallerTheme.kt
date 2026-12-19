@@ -28,6 +28,7 @@ import io.github.wxxsfxyzm.intentx.ui.theme.material.animateAsState
 import io.github.wxxsfxyzm.intentx.ui.theme.material.dynamicColorScheme
 import io.github.wxxsfxyzm.intentx.ui.theme.material.withPureBlackBackground
 
+private val LocalUseMiuix = staticCompositionLocalOf { false }
 private val LocalIsDark = staticCompositionLocalOf { false }
 private val LocalPaletteStyle = staticCompositionLocalOf { PaletteStyle.Expressive }
 private val LocalThemeColorSpec = staticCompositionLocalOf { ThemeColorSpec.SPEC_2025 }
@@ -39,6 +40,10 @@ private val LocalUseDynamicColor = staticCompositionLocalOf { false }
 val LocalInstallerColorScheme = staticCompositionLocalOf<ColorScheme> { error("No ColorScheme provided") }
 
 object InstallerTheme {
+    val useMiuix: Boolean
+        @Composable @ReadOnlyComposable
+        get() = LocalUseMiuix.current
+
     val colorScheme: ColorScheme
         @Composable @ReadOnlyComposable
         get() = LocalInstallerColorScheme.current
@@ -116,10 +121,10 @@ fun InstallerTheme(
     val animatedColorScheme = baseColorScheme.animateAsState()
 
     CompositionLocalProvider(
+        LocalUseMiuix provides useMiuix,
         LocalIsDark provides isDark,
         LocalPaletteStyle provides paletteStyle,
         LocalSeedColor provides seedColor,
-        LocalInstallerColorScheme provides animatedColorScheme,
         LocalThemeMode provides themeMode,
         LocalUseMiuixMonet provides useMiuixMonet,
         LocalUseDynamicColor provides useDynamicColor,
@@ -128,11 +133,12 @@ fun InstallerTheme(
         // Disable navigation bar contrast enforced for Android 10 and above
         NavigationBarContrastHandler()
 
-        InstallerMaterialExpressiveTheme(
-            darkTheme = isDark,
-            colorScheme = animatedColorScheme,
-        ) {
-            preservedContent(content)
+        if (useMiuix) {
+            Os4Theme(keyColor, isDark && usePureBlack, baseColorScheme) { colors ->
+                InstallerMaterialExpressiveTheme(isDark, colors) { preservedContent(content) }
+            }
+        } else {
+            InstallerMaterialExpressiveTheme(isDark, animatedColorScheme) { preservedContent(content) }
         }
     }
 }
@@ -155,12 +161,14 @@ fun InstallerMaterialExpressiveTheme(
     }
 
     // Applies Material 3 Expressive defaults including the expressive MotionScheme
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
-        typography = Typography,
-        content = content,
-    )
+    CompositionLocalProvider(LocalInstallerColorScheme provides colorScheme) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            motionScheme = MotionScheme.expressive(),
+            typography = Typography,
+            content = content,
+        )
+    }
 }
 
 @Composable

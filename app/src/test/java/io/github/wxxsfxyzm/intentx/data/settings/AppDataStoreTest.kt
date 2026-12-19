@@ -48,6 +48,28 @@ class AppDataStoreTest {
     }
 
     @Test
+    fun miuixChoiceSurvivesReopeningAndKeepsFamilyPreferencesIndependent() = runTest {
+        val file = File(temporaryFolder.root, "ui.preferences_pb")
+        withStore(file) { store ->
+            val preferences = ThemePreferences(store)
+            assertFalse(preferences.themeStateFlow.first().useMiuix)
+            preferences.update(ThemeSettingsAction.SetUseAppleFloatingBar(true))
+            preferences.update(ThemeSettingsAction.SetUseMiuix(true))
+            preferences.update(ThemeSettingsAction.SetUseMiuixMonet(true))
+        }
+        withStore(file) { store ->
+            val preferences = ThemePreferences(store)
+            assertTrue(preferences.themeStateFlow.first().useMiuix)
+            assertTrue(preferences.settings.first().useMiuixMonet)
+            preferences.update(ThemeSettingsAction.SetUseMiuix(false))
+            val state = preferences.themeStateFlow.first()
+            assertFalse(state.useMiuix)
+            assertTrue(state.useAppleFloatingBar)
+            assertTrue(state.useMiuixMonet)
+        }
+    }
+
+    @Test
     fun pureBlackPreferenceDefaultsOffAndSurvivesReopeningAndThemeChanges() = runTest {
         val file = File(temporaryFolder.root, "theme.preferences_pb")
         withStore(file) { store ->

@@ -140,6 +140,9 @@
     <string name="preferred">设置</string>
     <string name="appearance">外观</string>
     <string name="theme_settings">主题设置</string>
+    <string name="theme_settings_miuix">Miuix OS4</string>
+    <string name="theme_settings_miuix_monet">使用 Monet 配色</string>
+    <string name="theme_settings_miuix_monet_desc">将所选调色板和主题色应用到 Miuix</string>
     <string name="theme_settings_ui_style">主题风格</string>
     <string name="theme_settings_desc">更改应用主题</string>
     <string name="theme_settings_google_ui">Google Material 3</string>

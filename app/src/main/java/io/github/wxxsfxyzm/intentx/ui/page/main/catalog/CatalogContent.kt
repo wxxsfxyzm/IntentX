@@ -18,10 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -41,12 +41,21 @@ import androidx.compose.ui.unit.dp
 import io.github.wxxsfxyzm.intentx.R
 import io.github.wxxsfxyzm.intentx.domain.intent.IntentOperation
 import io.github.wxxsfxyzm.intentx.ui.EmptyPanel
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageButton
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageButtonStyle
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageLinearProgress
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
 import io.github.wxxsfxyzm.intentx.ui.theme.bottomShape
 import io.github.wxxsfxyzm.intentx.ui.theme.middleShape
 import io.github.wxxsfxyzm.intentx.ui.theme.singleShape
 import io.github.wxxsfxyzm.intentx.ui.theme.topShape
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private val os4Single = RoundedCornerShape(24.dp)
+private val os4Top = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+private val os4Bottom = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
 
 @Composable
 fun CatalogContent(
@@ -57,6 +66,7 @@ fun CatalogContent(
     requestInstalledAppsPermission: (() -> Unit)? = null,
     icon: @Composable (CatalogItem) -> Unit,
 ) {
+    val os4 = InstallerTheme.useMiuix
     var showLoading by remember(state.isLoading) { mutableStateOf(false) }
     LaunchedEffect(state.isLoading) {
         if (state.isLoading) {
@@ -68,11 +78,11 @@ fun CatalogContent(
     Box(modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(if (os4) 0.dp else 2.dp),
             contentPadding = PaddingValues(
-                start = 16.dp,
+                start = if (os4) 12.dp else 16.dp,
                 top = contentPadding.calculateTopPadding(),
-                end = 16.dp,
+                end = if (os4) 12.dp else 16.dp,
                 bottom = (if (state.packageName == null) 96.dp else 0.dp) + contentPadding.calculateBottomPadding(),
             ),
         ) {
@@ -83,7 +93,7 @@ fun CatalogContent(
                         .height(4.dp),
                 ) {
                     if (showLoading) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        PageLinearProgress(Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -91,9 +101,11 @@ fun CatalogContent(
                 item(key = "installed_apps_permission") {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.catalog_permission_required))
-                        TextButton(onClick = requestInstalledAppsPermission) {
-                            Text(stringResource(R.string.catalog_grant_permission))
-                        }
+                        PageButton(
+                            text = stringResource(R.string.catalog_grant_permission),
+                            onClick = requestInstalledAppsPermission,
+                            style = PageButtonStyle.Text,
+                        )
                     }
                 }
             }
@@ -101,7 +113,11 @@ fun CatalogContent(
                 item(key = "error") {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.catalog_load_failed))
-                        TextButton(onClick = { onAction(CatalogViewAction.Reload) }) { Text(stringResource(R.string.catalog_retry)) }
+                        PageButton(
+                            text = stringResource(R.string.catalog_retry),
+                            onClick = { onAction(CatalogViewAction.Reload) },
+                            style = PageButtonStyle.Text,
+                        )
                     }
                 }
             }
@@ -126,10 +142,10 @@ fun CatalogContent(
                 contentType = { _, _ -> "catalog_entry" },
             ) { index, item ->
                 val shape = when {
-                    state.items.size == 1 -> singleShape
-                    index == 0 -> topShape
-                    index == state.items.lastIndex -> bottomShape
-                    else -> middleShape
+                    state.items.size == 1 -> if (os4) os4Single else singleShape
+                    index == 0 -> if (os4) os4Top else topShape
+                    index == state.items.lastIndex -> if (os4) os4Bottom else bottomShape
+                    else -> if (os4) RectangleShape else middleShape
                 }
                 val entryAnimation = remember(item.listKey) { Animatable(0f) }
                 LaunchedEffect(item.listKey) {
@@ -159,7 +175,7 @@ fun CatalogContent(
                                 }
                             },
                         )
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = if (os4) 12.dp else 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(if (state.packageName == null && item.exported == null) 16.dp else 0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -172,7 +188,7 @@ fun CatalogContent(
                         }
                         Text(
                             item.label,
-                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            style = if (os4) MiuixTheme.textStyles.main else MaterialTheme.typography.titleMediumEmphasized,
                             textDecoration = textDecoration,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -180,8 +196,8 @@ fun CatalogContent(
                         if (item.exported != null || state.showPackageName) {
                             Text(
                                 item.id,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                style = MaterialTheme.typography.bodySmall,
+                                color = if (os4) MiuixTheme.colorScheme.onSurfaceVariantSummary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                style = if (os4) MiuixTheme.textStyles.body2 else MaterialTheme.typography.bodySmall,
                                 textDecoration = textDecoration,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,

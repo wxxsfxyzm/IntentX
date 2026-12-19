@@ -140,6 +140,9 @@
     <string name="preferred">Preferences</string>
     <string name="appearance">Appearance</string>
     <string name="theme_settings">Theme Settings</string>
+    <string name="theme_settings_miuix">Miuix OS4</string>
+    <string name="theme_settings_miuix_monet">Use Monet colors</string>
+    <string name="theme_settings_miuix_monet_desc">Apply the selected palette and accent color to Miuix</string>
     <string name="theme_settings_ui_style">UI Style</string>
     <string name="theme_settings_desc">Change the theme of the app</string>
     <string name="theme_settings_google_ui">Google Material 3</string>

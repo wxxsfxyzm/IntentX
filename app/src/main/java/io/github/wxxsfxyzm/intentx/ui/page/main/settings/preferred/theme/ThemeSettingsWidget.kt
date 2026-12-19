@@ -2,8 +2,6 @@
 // Copyright (C) 2026 IntentX contributors
 package io.github.wxxsfxyzm.intentx.ui.page.main.settings.preferred.theme
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.DesignServices
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.wxxsfxyzm.intentx.R
@@ -43,7 +41,7 @@ fun ColorSpecSelector(uiState: ThemeSettingsState, onAction: (ThemeSettingsActio
     }
 
     DropDownMenuWidget(
-        icon = Icons.TwoTone.DesignServices,
+        icon = AppIcons.ColorSpec,
         title = stringResource(id = R.string.theme_settings_color_spec),
         description = descriptionText,
         enabled = isSpec2025Supported, // Disable interaction if not supported

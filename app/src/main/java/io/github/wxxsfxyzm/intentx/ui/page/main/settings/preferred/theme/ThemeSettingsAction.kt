@@ -10,6 +10,8 @@ import io.github.wxxsfxyzm.intentx.domain.settings.model.preferences.theme.Theme
 import io.github.wxxsfxyzm.intentx.domain.settings.model.preferences.theme.ThemeMode
 
 sealed interface ThemeSettingsAction {
+    data class SetUseMiuix(val use: Boolean) : ThemeSettingsAction
+    data class SetUseMiuixMonet(val use: Boolean) : ThemeSettingsAction
     data class SetUseBlur(val enable: Boolean) : ThemeSettingsAction
     data class SetThemeMode(val mode: ThemeMode) : ThemeSettingsAction
     data class SetUsePureBlack(val use: Boolean) : ThemeSettingsAction

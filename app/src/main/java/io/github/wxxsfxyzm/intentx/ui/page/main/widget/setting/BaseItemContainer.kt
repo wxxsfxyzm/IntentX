@@ -8,12 +8,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
+import io.github.wxxsfxyzm.intentx.ui.theme.os4GroupColor
 
 @Composable
 fun BaseItemContainer(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // Read the dynamic shape from the SegmentedColumn environment
     val baseShape = LocalSegmentedItemShape.current
-    val backgroundColor = MaterialTheme.colorScheme.surfaceBright
+    val backgroundColor = if (InstallerTheme.useMiuix) os4GroupColor() else MaterialTheme.colorScheme.surfaceBright
 
     Surface(
         modifier = modifier.fillMaxWidth(),

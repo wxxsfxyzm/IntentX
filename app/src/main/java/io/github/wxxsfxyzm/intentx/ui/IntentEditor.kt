@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -83,6 +82,13 @@ import io.github.wxxsfxyzm.intentx.domain.intent.IntentOperation
 import io.github.wxxsfxyzm.intentx.executor.Authorizer
 import io.github.wxxsfxyzm.intentx.framework.shortcut.ShortcutIconLoader
 import io.github.wxxsfxyzm.intentx.ui.icons.AppIcons
+import io.github.wxxsfxyzm.intentx.ui.page.main.Os4OperationTabs
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageButton
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageButtonStyle
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageCardButton
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageChoiceRow
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageDialog
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageDialogAction
 import io.github.wxxsfxyzm.intentx.ui.page.main.editor.DraftRowState
 import io.github.wxxsfxyzm.intentx.ui.page.main.editor.EditorChoice
 import io.github.wxxsfxyzm.intentx.ui.page.main.editor.EditorField
@@ -96,6 +102,7 @@ import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.DropDownMenuWidge
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.SegmentedColumn
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.SwitchWidget
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.TextFieldWidget
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
 import io.github.wxxsfxyzm.intentx.ui.util.clearFocusOnImeDismiss
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -114,8 +121,6 @@ internal fun IntentEditor(
     val isBroadcast = state.operation == IntentOperation.Broadcast
     val availableFlags = if (isBroadcast) IntentFlagCatalog.broadcastEntries else IntentFlagCatalog.entries
     val componentReadOnly = state.operationLocked && state.profileId == null
-    val activityLabel = stringResource(R.string.operation_activity)
-    val broadcastLabel = stringResource(R.string.operation_broadcast)
     val flags = state.flags
     var showFlags by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -164,54 +169,10 @@ internal fun IntentEditor(
             .padding(contentPadding),
     ) {
         if (allowOperationSelection && !state.operationLocked && state.profileId == null) {
-            val activityInteraction = remember { MutableInteractionSource() }
-            val broadcastInteraction = remember { MutableInteractionSource() }
-            ButtonGroup(
-                overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                customItem(
-                    buttonGroupContent = {
-                        ToggleButton(
-                            modifier = Modifier
-                                .weight(1f)
-                                .animateWidth(activityInteraction),
-                            checked = !isBroadcast,
-                            onCheckedChange = { onAction(EditorViewAction.SetOperation(IntentOperation.Activity)) },
-                            interactionSource = activityInteraction,
-                            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                            colors = ToggleButtonDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ),
-                        ) { Text(activityLabel) }
-                    },
-                    menuContent = {},
-                )
-                customItem(
-                    buttonGroupContent = {
-                        ToggleButton(
-                            modifier = Modifier
-                                .weight(1f)
-                                .animateWidth(broadcastInteraction),
-                            checked = isBroadcast,
-                            onCheckedChange = { onAction(EditorViewAction.SetOperation(IntentOperation.Broadcast)) },
-                            interactionSource = broadcastInteraction,
-                            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                            colors = ToggleButtonDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ),
-                        ) { Text(broadcastLabel) }
-                    },
-                    menuContent = {},
-                )
+            if (InstallerTheme.useMiuix) {
+                Os4OperationTabs(state.operation) { onAction(EditorViewAction.SetOperation(it)) }
+            } else {
+                MaterialOperationButtons(isBroadcast, onAction)
             }
         }
         if (state.profileId != null) {
@@ -584,23 +545,23 @@ internal fun IntentEditor(
                 }
                 item {
                     BaseItemContainer {
-                        OutlinedButton(
+                        PageButton(
+                            text = stringResource(R.string.editor_import),
                             onClick = { onAction(EditorViewAction.ImportUri) },
                             enabled = !componentReadOnly && state.operation == IntentOperation.Activity,
+                            style = PageButtonStyle.Outlined,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(12.dp),
-                        ) {
-                            Text(stringResource(R.string.editor_import))
-                        }
-                        OutlinedButton(
+                        )
+                        PageButton(
+                            text = stringResource(R.string.editor_export),
                             onClick = { onAction(EditorViewAction.ExportUri) },
+                            style = PageButtonStyle.Outlined,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(12.dp),
-                        ) {
-                            Text(stringResource(R.string.editor_export))
-                        }
+                        )
                     }
                 }
             }
@@ -651,14 +612,6 @@ internal fun ShortcutSettingsSheet(state: EditorViewState, onAction: (EditorView
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
     ) {
-        Text(
-            stringResource(R.string.pin),
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-        )
         SegmentedColumn {
             item {
                 DraftField(
@@ -695,15 +648,14 @@ internal fun ShortcutSettingsSheet(state: EditorViewState, onAction: (EditorView
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(
+        PageButton(
+            text = stringResource(R.string.pin),
             onClick = { onAction(EditorViewAction.PinShortcut) },
             enabled = !state.creatingShortcut,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
-        ) {
-            Text(stringResource(R.string.pin))
-        }
+        )
     }
 }
 
@@ -754,9 +706,7 @@ private fun DraftRows(
                             rowContents.getValue(row.id)(row) { onRemove(row.id) }
                         }
                         BaseItemContainer {
-                            TextButton(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(addLabel))
-                            }
+                            PageCardButton(stringResource(addLabel), onAdd, fillWidth = true)
                         }
                     }
                 },
@@ -767,9 +717,7 @@ private fun DraftRows(
             }
             item(key = "add") {
                 BaseItemContainer {
-                    TextButton(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(addLabel))
-                    }
+                    PageCardButton(stringResource(addLabel), onAdd, fillWidth = true)
                 }
             }
         }
@@ -804,9 +752,7 @@ private fun CategoryDraft(
                 value,
                 { onChange(row.copy(fields = row.fields + (EditorField.Categories to it))) },
             )
-            TextButton(onClick = remove, modifier = Modifier.padding(horizontal = 12.dp)) {
-                Text(stringResource(R.string.editor_remove_category))
-            }
+            PageCardButton(stringResource(R.string.editor_remove_category), remove)
         }
     }
 }
@@ -827,16 +773,15 @@ private fun ExtraDraft(
     } else {
         type?.notation
     }
-    if (showTypeDialog) {
-        ExtraTypeDialog(
-            currentType = type,
-            onDismiss = { showTypeDialog = false },
-            onSelect = {
-                onChange(row.copy(type = it.ordinal))
-                showTypeDialog = false
-            },
-        )
-    }
+    ExtraTypeDialog(
+        show = showTypeDialog,
+        currentType = type,
+        onDismiss = { showTypeDialog = false },
+        onSelect = {
+            onChange(row.copy(type = it.ordinal))
+            showTypeDialog = false
+        },
+    )
     BaseItemContainer(modifier) {
         BaseWidget(
             title = row.fields[EditorField.ExtraKey].orEmpty().ifBlank { stringResource(R.string.editor_extra_number, number) },
@@ -880,41 +825,29 @@ private fun ExtraDraft(
                 Modifier.padding(horizontal = 12.dp),
                 style = MaterialTheme.typography.bodySmall,
             )
-            TextButton(onClick = remove, modifier = Modifier.padding(horizontal = 12.dp)) {
-                Text(stringResource(R.string.editor_remove_extra))
-            }
+            PageCardButton(stringResource(R.string.editor_remove_extra), remove)
         }
     }
 }
 
 @Composable
-private fun ExtraTypeDialog(currentType: ExtraType?, onDismiss: () -> Unit, onSelect: (ExtraType) -> Unit) {
-    AlertDialog(
+private fun ExtraTypeDialog(show: Boolean, currentType: ExtraType?, onDismiss: () -> Unit, onSelect: (ExtraType) -> Unit) {
+    PageDialog(
+        show = show,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.editor_type)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                (listOf(ExtraType.Auto) + ExtraType.entries.filter { it != ExtraType.Auto }).forEach { type ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(type) }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = type == currentType, onClick = { onSelect(type) })
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (type == ExtraType.Auto) stringResource(R.string.editor_auto_type) else type.notation)
-                    }
-                }
+        title = stringResource(R.string.editor_type),
+        dismiss = PageDialogAction(stringResource(R.string.close), onDismiss),
+    ) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            (listOf(ExtraType.Auto) + ExtraType.entries.filter { it != ExtraType.Auto }).forEach { type ->
+                PageChoiceRow(
+                    text = if (type == ExtraType.Auto) stringResource(R.string.editor_auto_type) else type.notation,
+                    selected = type == currentType,
+                    onClick = { onSelect(type) },
+                )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close))
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -943,9 +876,7 @@ private fun ClipDraft(row: DraftRowState, onChange: (DraftRowState) -> Unit, rem
             { onChange(row.copy(fields = row.fields + (EditorField.ClipIntent to it))) },
             multiline = true,
         )
-        TextButton(onClick = remove, modifier = Modifier.padding(horizontal = 12.dp)) {
-            Text(stringResource(R.string.editor_remove_clip))
-        }
+        PageCardButton(stringResource(R.string.editor_remove_clip), remove)
     }
 }
 
@@ -1147,9 +1078,7 @@ internal fun DraftField(
                 .fillMaxWidth(),
         )
         remove?.let {
-            TextButton(onClick = it, modifier = Modifier.padding(horizontal = 12.dp)) {
-                Text(stringResource(R.string.editor_remove_category))
-            }
+            PageCardButton(stringResource(R.string.editor_remove_category), it)
         }
     }
 }
@@ -1161,5 +1090,61 @@ private fun SectionNote(text: Int, modifier: Modifier = Modifier) = SectionNote(
 private fun SectionNote(text: String, modifier: Modifier = Modifier) {
     BaseItemContainer(modifier) {
         Text(text, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MaterialOperationButtons(isBroadcast: Boolean, onAction: (EditorViewAction) -> Unit) {
+    val activityLabel = stringResource(R.string.operation_activity)
+    val broadcastLabel = stringResource(R.string.operation_broadcast)
+    val activityInteraction = remember { MutableInteractionSource() }
+    val broadcastInteraction = remember { MutableInteractionSource() }
+    ButtonGroup(
+        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        customItem(
+            buttonGroupContent = {
+                ToggleButton(
+                    modifier = Modifier
+                        .weight(1f)
+                        .animateWidth(activityInteraction),
+                    checked = !isBroadcast,
+                    onCheckedChange = { onAction(EditorViewAction.SetOperation(IntentOperation.Activity)) },
+                    interactionSource = activityInteraction,
+                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                    colors = ToggleButtonDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+                ) { Text(activityLabel) }
+            },
+            menuContent = {},
+        )
+        customItem(
+            buttonGroupContent = {
+                ToggleButton(
+                    modifier = Modifier
+                        .weight(1f)
+                        .animateWidth(broadcastInteraction),
+                    checked = isBroadcast,
+                    onCheckedChange = { onAction(EditorViewAction.SetOperation(IntentOperation.Broadcast)) },
+                    interactionSource = broadcastInteraction,
+                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                    colors = ToggleButtonDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+                ) { Text(broadcastLabel) }
+            },
+            menuContent = {},
+        )
     }
 }

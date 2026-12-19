@@ -13,7 +13,7 @@ import io.github.wxxsfxyzm.intentx.ui.theme.material.PresetColors
 import io.github.wxxsfxyzm.intentx.ui.theme.material.RawColor
 
 data class ThemeSettingsState(
-    val showMiuixUI: Boolean = false,
+    val useMiuix: Boolean = false,
     val useBlur: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val usePureBlack: Boolean = false,

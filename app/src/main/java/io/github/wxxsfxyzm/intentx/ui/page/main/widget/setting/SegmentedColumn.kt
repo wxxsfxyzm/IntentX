@@ -42,7 +42,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.wxxsfxyzm.intentx.ui.theme.ConnectionRadius
 import io.github.wxxsfxyzm.intentx.ui.theme.CornerRadius
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.SmallTitle
 
 private const val PADDING_HORIZONTAL = 16
 private const val PADDING_VERTICAL = 8
@@ -168,7 +170,12 @@ class SegmentedColumnScope {
 fun SegmentedColumn(
     modifier: Modifier = Modifier,
     title: String = "",
-    contentPadding: PaddingValues = PaddingValues(horizontal = PADDING_HORIZONTAL.dp, vertical = PADDING_VERTICAL.dp),
+    contentPadding: PaddingValues = if (InstallerTheme.useMiuix) {
+        // Miuix card spacing: 12dp side margins and 12dp below each card.
+        PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp)
+    } else {
+        PaddingValues(horizontal = PADDING_HORIZONTAL.dp, vertical = PADDING_VERTICAL.dp)
+    },
     content: SegmentedColumnScope.() -> Unit,
 ) {
     val scope = SegmentedColumnScope().apply(content)
@@ -176,14 +183,22 @@ fun SegmentedColumn(
 
     if (allItems.isEmpty()) return
 
+    val os4 = InstallerTheme.useMiuix
+    val outsideRadius = if (os4) 24.dp else CornerRadius
+    val insideRadius = if (os4) 0.dp else ConnectionRadius
     Column(modifier = modifier.padding(contentPadding)) {
         if (title.isNotEmpty()) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = PADDING_HORIZONTAL.dp, top = PADDING_VERTICAL.dp, bottom = 16.dp),
-            )
+            if (os4) {
+                // Miuix SmallTitle sits 28dp from the screen edge; the column already supplies 12dp.
+                SmallTitle(text = title, insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+            } else {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = PADDING_HORIZONTAL.dp, top = PADDING_VERTICAL.dp, bottom = 16.dp),
+                )
+            }
         }
 
         val floatSpring = spring<Float>(dampingRatio = bouncyDamping, stiffness = bouncyStiffness)
@@ -210,8 +225,8 @@ fun SegmentedColumn(
                         val isLast = index == lastVisibleIndex || (index == allItems.lastIndex && !itemData.visible)
 
                         // 1. Establish the foundational corner radius based on the item's positional boundary.
-                        val baseTopRadius = if (isFirst) CornerRadius else ConnectionRadius
-                        val baseBottomRadius = if (isLast) CornerRadius else ConnectionRadius
+                        val baseTopRadius = if (isFirst) outsideRadius else insideRadius
+                        val baseBottomRadius = if (isLast) outsideRadius else insideRadius
 
                         // 2. Incorporate structural overrides. Flatten boundaries where 'forceFlat' flags dictate.
                         val targetTopRadius = if (itemData.forceFlatTop) 0.dp else baseTopRadius
@@ -245,7 +260,7 @@ fun SegmentedColumn(
                             bottomEnd = currentBottomRadius,
                         )
 
-                        val targetTopPadding = itemData.customTopPadding ?: (if (isFirst) 0.dp else ListItemDefaults.SegmentedGap)
+                        val targetTopPadding = itemData.customTopPadding ?: (if (isFirst || os4) 0.dp else ListItemDefaults.SegmentedGap)
                         val currentTopPadding = (
                             if (isDynamicDpSupported) {
                                 animateDpAsState(targetTopPadding, dpSpring, label = "TopPadding").value

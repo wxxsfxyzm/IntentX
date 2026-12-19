@@ -4,9 +4,6 @@
 package io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -23,6 +20,12 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import io.github.wxxsfxyzm.intentx.ui.icons.AppIcons
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * A setting widget with a [Switch] trailing content.
@@ -83,6 +86,25 @@ fun SwitchWidget(
     }
     val separateClickAreas = onClick != null || trailingDivider
 
+    if (InstallerTheme.useMiuix && !separateClickAreas) {
+        BaseItemContainer(modifier) {
+            SwitchPreference(
+                checked = checked,
+                onCheckedChange = handleCheckedChange,
+                title = title,
+                summary = description,
+                summaryColor = if (isError) {
+                    BasicComponentDefaults.summaryColor(color = MiuixTheme.colorScheme.error)
+                } else {
+                    BasicComponentDefaults.summaryColor()
+                },
+                startAction = os4PreferenceIcon(icon),
+                enabled = enabled,
+            )
+        }
+        return
+    }
+
     BaseWidget(
         modifier = modifier.semantics(mergeDescendants = true) {
             role = Role.Switch
@@ -99,6 +121,15 @@ fun SwitchWidget(
         clickHaptic = null,
         description = description,
     ) { interactionSource ->
+        if (InstallerTheme.useMiuix) {
+            MiuixSwitch(
+                checked = checked,
+                onCheckedChange = if (separateClickAreas) handleCheckedChange else null,
+                modifier = Modifier.clearAndSetSemantics {},
+                enabled = enabled,
+            )
+            return@BaseWidget
+        }
         Switch(
             modifier = Modifier.clearAndSetSemantics {},
             enabled = enabled,
@@ -110,7 +141,7 @@ fun SwitchWidget(
             ),
             thumbContent = {
                 Icon(
-                    imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
+                    imageVector = if (checked) AppIcons.Check else AppIcons.Close,
                     contentDescription = null,
                     modifier = Modifier.size(SwitchDefaults.IconSize),
                 )

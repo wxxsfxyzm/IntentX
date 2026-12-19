@@ -10,17 +10,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -58,15 +55,21 @@ import io.github.wxxsfxyzm.intentx.domain.catalog.ActivitySortOrder
 import io.github.wxxsfxyzm.intentx.domain.catalog.ActivityStatusFilter
 import io.github.wxxsfxyzm.intentx.domain.catalog.CatalogSortOrder
 import io.github.wxxsfxyzm.intentx.domain.intent.IntentOperation
+import io.github.wxxsfxyzm.intentx.ui.icons.AppIcons
 import io.github.wxxsfxyzm.intentx.ui.navigation.LocalNavigator
 import io.github.wxxsfxyzm.intentx.ui.navigation.Route
-import io.github.wxxsfxyzm.intentx.ui.page.main.widget.menu.GroupedDropdownMenuPopup
+import io.github.wxxsfxyzm.intentx.ui.page.main.Os4OperationTabs
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageOptionsMenu
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
 import io.github.wxxsfxyzm.intentx.ui.util.CollectUiEvents
 import io.github.wxxsfxyzm.intentx.ui.util.ImeDismissalFocusScope
 import kotlinx.coroutines.awaitCancellation
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import timber.log.Timber
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 
 @Composable
 fun CatalogScreen(
@@ -185,7 +188,16 @@ fun CatalogSearchField(packageName: String? = null, active: Boolean = true) {
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .then(
+                    if (InstallerTheme.useMiuix) {
+                        // Align with the glass header's buttons, as in the Miuix search overlay.
+                        Modifier
+                            .padding(horizontal = GlassSearchOverlayDefaults.HorizontalPadding)
+                            .padding(top = 6.dp, bottom = 8.dp)
+                    } else {
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    },
+                ),
         )
     }
 }
@@ -194,6 +206,10 @@ fun CatalogSearchField(packageName: String? = null, active: Boolean = true) {
 fun ComponentTabs(packageName: String) {
     val viewModel: CatalogViewModel = koinViewModel(key = packageName)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    if (InstallerTheme.useMiuix) {
+        Os4OperationTabs(state.componentTab) { viewModel.dispatch(CatalogViewAction.SetComponentTab(it)) }
+        return
+    }
     PrimaryTabRow(
         selectedTabIndex = if (state.componentTab == IntentOperation.Activity) 0 else 1,
         containerColor = Color.Transparent,
@@ -217,95 +233,55 @@ fun ComponentTabs(packageName: String) {
 fun CatalogActionMenu() {
     val viewModel: CatalogViewModel = koinViewModel(key = "apps")
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Outlined.MoreVert, stringResource(R.string.catalog_options))
-        }
-        GroupedDropdownMenuPopup(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            groupSizes = listOf(3, 4, 1),
-            keepOpenOnItemClick = true,
-            popupProperties = PopupProperties(focusable = false),
-            itemContent = { group, index, shapes, _ ->
-                val order = CatalogSortOrder.entries.getOrNull(index)
-                val checked = when (group) {
-                    0 -> {
-                        state.sortOrder == order
-                    }
-
-                    1 -> {
-                        when (index) {
-                            0 -> state.reverseOrder
-                            1 -> state.showSystem
-                            2 -> !state.showPackageName
-                            else -> state.hideOverlays
-                        }
-                    }
-
-                    else -> {
-                        state.searchActivities
-                    }
-                }
-                val label = when (group) {
-                    0 -> {
-                        when (order) {
-                            CatalogSortOrder.Label -> R.string.sort_by_label
-                            CatalogSortOrder.PackageName -> R.string.sort_by_package_name
-                            CatalogSortOrder.FirstInstallTime -> R.string.sort_by_install_time
-                            null -> error("Invalid catalog sort option")
-                        }
-                    }
-
-                    1 -> {
-                        when (index) {
-                            0 -> if (state.sortOrder == CatalogSortOrder.FirstInstallTime) {
-                                R.string.sort_oldest_first
-                            } else {
-                                R.string.sort_z_to_a
-                            }
-
-                            1 -> R.string.system_apps
-
-                            2 -> R.string.catalog_hide_package_name
-
-                            else -> R.string.catalog_hide_overlays
-                        }
-                    }
-
-                    else -> {
-                        R.string.catalog_search_activities
-                    }
-                }
-                CheckableDropdownMenuItem(
-                    shapes = shapes,
-                    checked = checked,
-                    onCheckedChange = { enabled ->
-                        when (group) {
-                            0 -> {
-                                viewModel.dispatch(CatalogViewAction.SetSortOrder(checkNotNull(order)))
-                                expanded = false
-                            }
-
-                            1 -> {
-                                when (index) {
-                                    0 -> viewModel.dispatch(CatalogViewAction.SetReverseOrder(enabled))
-                                    1 -> viewModel.dispatch(CatalogViewAction.SetShowSystem(enabled))
-                                    2 -> viewModel.dispatch(CatalogViewAction.SetShowPackageName(!enabled))
-                                    else -> viewModel.dispatch(CatalogViewAction.SetHideOverlays(enabled))
-                                }
-                            }
-
-                            else -> {
-                                viewModel.dispatch(CatalogViewAction.SetSearchActivities(enabled))
-                            }
-                        }
-                    },
-                    text = { Text(stringResource(label)) },
-                    trailingContent = if (checked) ({ Icon(Icons.Filled.Check, null) }) else null,
-                )
+    val sortLabels = CatalogSortOrder.entries.map { order ->
+        stringResource(
+            when (order) {
+                CatalogSortOrder.Label -> R.string.sort_by_label
+                CatalogSortOrder.PackageName -> R.string.sort_by_package_name
+                CatalogSortOrder.FirstInstallTime -> R.string.sort_by_install_time
             },
+        )
+    }
+    val reverseLabel = stringResource(
+        if (state.sortOrder == CatalogSortOrder.FirstInstallTime) R.string.sort_oldest_first else R.string.sort_z_to_a,
+    )
+    val systemLabel = stringResource(R.string.system_apps)
+    val hidePackageLabel = stringResource(R.string.catalog_hide_package_name)
+    val hideOverlaysLabel = stringResource(R.string.catalog_hide_overlays)
+    val searchActivitiesLabel = stringResource(R.string.catalog_search_activities)
+    PageOptionsMenu(AppIcons.More, stringResource(R.string.catalog_options)) { dismiss ->
+        listOf(
+            DropdownEntry(
+                CatalogSortOrder.entries.mapIndexed { index, order ->
+                    DropdownItem(text = sortLabels[index], selected = state.sortOrder == order, onClick = {
+                        viewModel.dispatch(CatalogViewAction.SetSortOrder(order))
+                        dismiss()
+                    })
+                },
+            ),
+            DropdownEntry(
+                listOf(
+                    DropdownItem(reverseLabel, selected = state.reverseOrder, onClick = {
+                        viewModel.dispatch(CatalogViewAction.SetReverseOrder(!state.reverseOrder))
+                    }),
+                    DropdownItem(systemLabel, selected = state.showSystem, onClick = {
+                        viewModel.dispatch(CatalogViewAction.SetShowSystem(!state.showSystem))
+                    }),
+                    DropdownItem(hidePackageLabel, selected = !state.showPackageName, onClick = {
+                        viewModel.dispatch(CatalogViewAction.SetShowPackageName(!state.showPackageName))
+                    }),
+                    DropdownItem(hideOverlaysLabel, selected = state.hideOverlays, onClick = {
+                        viewModel.dispatch(CatalogViewAction.SetHideOverlays(!state.hideOverlays))
+                    }),
+                ),
+            ),
+            DropdownEntry(
+                listOf(
+                    DropdownItem(searchActivitiesLabel, selected = state.searchActivities, onClick = {
+                        viewModel.dispatch(CatalogViewAction.SetSearchActivities(!state.searchActivities))
+                    }),
+                ),
+            ),
         )
     }
 }
@@ -314,58 +290,41 @@ fun CatalogActionMenu() {
 fun ActivityActionMenu(packageName: String) {
     val viewModel: CatalogViewModel = koinViewModel(key = packageName)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Outlined.MoreVert, stringResource(R.string.catalog_options))
-        }
-        GroupedDropdownMenuPopup(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            groupSizes = listOf(2, 3, 3),
-            keepOpenOnItemClick = true,
-            popupProperties = PopupProperties(focusable = false),
-            itemContent = { group, index, shapes, _ ->
-                val statusFilter = ActivityStatusFilter.entries.getOrNull(index)
-                val checked = when (group) {
-                    0 -> state.activitySortOrder == ActivitySortOrder.entries[index]
-                    1 -> state.activityExportedFilter == statusFilter
-                    else -> state.activityEnabledFilter == statusFilter
-                }
-                val label = when (group) {
-                    0 -> if (index == 0) R.string.activity_sort_by_label else R.string.activity_sort_by_name
-
-                    1 -> when (index) {
-                        0 -> R.string.activity_filter_all_exported
-                        1 -> R.string.activity_filter_exported
-                        else -> R.string.activity_filter_not_exported
-                    }
-
-                    else -> when (index) {
-                        0 -> R.string.activity_filter_all_enabled
-                        1 -> R.string.activity_filter_enabled
-                        else -> R.string.activity_filter_disabled
-                    }
-                }
-                CheckableDropdownMenuItem(
-                    shapes = shapes,
-                    checked = checked,
-                    onCheckedChange = {
-                        when (group) {
-                            0 -> {
-                                viewModel.dispatch(CatalogViewAction.SetActivitySortOrder(ActivitySortOrder.entries[index]))
-                                expanded = false
-                            }
-
-                            1 -> viewModel.dispatch(CatalogViewAction.SetActivityExportedFilter(checkNotNull(statusFilter)))
-
-                            else -> viewModel.dispatch(CatalogViewAction.SetActivityEnabledFilter(checkNotNull(statusFilter)))
-                        }
-                    },
-                    text = { Text(stringResource(label)) },
-                    trailingContent = if (checked) ({ Icon(Icons.Filled.Check, null) }) else null,
-                )
-            },
+    val sortLabels = listOf(stringResource(R.string.activity_sort_by_label), stringResource(R.string.activity_sort_by_name))
+    val exportedLabels = listOf(
+        stringResource(R.string.activity_filter_all_exported),
+        stringResource(R.string.activity_filter_exported),
+        stringResource(R.string.activity_filter_not_exported),
+    )
+    val enabledLabels = listOf(
+        stringResource(R.string.activity_filter_all_enabled),
+        stringResource(R.string.activity_filter_enabled),
+        stringResource(R.string.activity_filter_disabled),
+    )
+    PageOptionsMenu(AppIcons.More, stringResource(R.string.catalog_options)) { dismiss ->
+        listOf(
+            DropdownEntry(
+                ActivitySortOrder.entries.mapIndexed { index, order ->
+                    DropdownItem(sortLabels[index], selected = state.activitySortOrder == order, onClick = {
+                        viewModel.dispatch(CatalogViewAction.SetActivitySortOrder(order))
+                        dismiss()
+                    })
+                },
+            ),
+            DropdownEntry(
+                ActivityStatusFilter.entries.mapIndexed { index, filter ->
+                    DropdownItem(exportedLabels[index], selected = state.activityExportedFilter == filter, onClick = {
+                        viewModel.dispatch(CatalogViewAction.SetActivityExportedFilter(filter))
+                    })
+                },
+            ),
+            DropdownEntry(
+                ActivityStatusFilter.entries.mapIndexed { index, filter ->
+                    DropdownItem(enabledLabels[index], selected = state.activityEnabledFilter == filter, onClick = {
+                        viewModel.dispatch(CatalogViewAction.SetActivityEnabledFilter(filter))
+                    })
+                },
+            ),
         )
     }
 }

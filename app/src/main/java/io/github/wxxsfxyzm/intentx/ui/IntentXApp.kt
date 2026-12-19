@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -17,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.wxxsfxyzm.intentx.ui.icons.AppIcons
 
 @Composable
 internal fun EmptyPanel(title: String, description: String, modifier: Modifier = Modifier) {
@@ -27,7 +26,7 @@ internal fun EmptyPanel(title: String, description: String, modifier: Modifier =
     ) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
             Icon(
-                Icons.Outlined.Layers,
+                AppIcons.Empty,
                 null,
                 Modifier
                     .padding(24.dp)

@@ -2,12 +2,15 @@
 // Copyright (C) 2026 IntentX contributors
 package io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import io.github.wxxsfxyzm.intentx.ui.icons.AppIcons
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 /**
  * A setting pkg that navigates to a secondary page, built upon BaseWidget.
@@ -26,6 +29,21 @@ fun NavigationItemWidget(
     description: String,
     onClick: (Offset) -> Unit,
 ) {
+    if (InstallerTheme.useMiuix) {
+        val haptic = LocalHapticFeedback.current
+        BaseItemContainer {
+            ArrowPreference(
+                title = title,
+                summary = description,
+                startAction = os4PreferenceIcon(icon),
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    onClick(Offset.Zero)
+                },
+            )
+        }
+        return
+    }
     BaseWidget(
         icon = icon,
         iconPlaceholder = iconPlaceholder,
@@ -34,7 +52,7 @@ fun NavigationItemWidget(
         onClick = onClick,
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            imageVector = AppIcons.ChevronForward,
             contentDescription = null,
         )
     }

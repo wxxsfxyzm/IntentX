@@ -5,6 +5,7 @@ package io.github.wxxsfxyzm.intentx.ui.navigation
 
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +31,7 @@ data class NavigationTab(val icon: ImageVector, val label: String)
 fun Material3MainPageWrapper(uiState: ThemeState, sharedViewModel: SettingsSharedViewModel) {
     val sharedState by sharedViewModel.state.collectAsStateWithLifecycle()
     val useBlur = uiState.useBlur
-    val useFloatingBottomBar = uiState.useAppleFloatingBar
+    val useFloatingBottomBar = uiState.useMiuix || uiState.useAppleFloatingBar
     val backdrop = rememberMaterial3BlurBackdrop(useBlur)
 
     val configCount = 0
@@ -38,18 +39,21 @@ fun Material3MainPageWrapper(uiState: ThemeState, sharedViewModel: SettingsShare
     val configLabel = stringResource(R.string.saved)
     val preferredLabel = stringResource(R.string.preferred)
 
-    val tabs = remember(homeLabel, configLabel, preferredLabel) {
+    val catalogIcon = AppIcons.Catalog
+    val savedIcon = AppIcons.SavedIntents
+    val preferredIcon = AppIcons.SettingsSuggest
+    val tabs = remember(homeLabel, configLabel, preferredLabel, catalogIcon, savedIcon, preferredIcon) {
         listOf(
             NavigationTab(
-                icon = AppIcons.Catalog,
+                icon = catalogIcon,
                 label = homeLabel,
             ),
             NavigationTab(
-                icon = AppIcons.SavedIntents,
+                icon = savedIcon,
                 label = configLabel,
             ),
             NavigationTab(
-                icon = AppIcons.SettingsSuggest,
+                icon = preferredIcon,
                 label = preferredLabel,
             ),
         )
@@ -83,25 +87,28 @@ fun Material3MainPageWrapper(uiState: ThemeState, sharedViewModel: SettingsShare
     val showRail = layoutInfo.showNavigationRail
     val isMedium = layoutInfo.isMediumPortrait
 
-    // Branch statically without layout delay traps
-    if (showRail) {
-        Material3SettingsWideScreenLayout(
-            configCount = configCount,
-            mainPagerState = mainPagerState,
-            tabs = tabs,
-            useBlur = useBlur,
-            useFloatingBottomBar = useFloatingBottomBar,
-            backdrop = backdrop,
-        )
-    } else {
-        Material3SettingsCompactLayout(
-            configCount = configCount,
-            mainPagerState = mainPagerState,
-            tabs = tabs,
-            useBlur = useBlur,
-            useFloatingBottomBar = useFloatingBottomBar,
-            backdrop = backdrop,
-            isMedium = isMedium,
-        )
+    val navigationActions = rememberMainNavigationActions()
+    CompositionLocalProvider(LocalMainNavigationActions provides navigationActions) {
+        // Branch statically without layout delay traps
+        if (showRail) {
+            Material3SettingsWideScreenLayout(
+                configCount = configCount,
+                mainPagerState = mainPagerState,
+                tabs = tabs,
+                useBlur = useBlur,
+                useFloatingBottomBar = useFloatingBottomBar,
+                backdrop = backdrop,
+            )
+        } else {
+            Material3SettingsCompactLayout(
+                configCount = configCount,
+                mainPagerState = mainPagerState,
+                tabs = tabs,
+                useBlur = useBlur,
+                useFloatingBottomBar = useFloatingBottomBar,
+                backdrop = backdrop,
+                isMedium = isMedium,
+            )
+        }
     }
 }

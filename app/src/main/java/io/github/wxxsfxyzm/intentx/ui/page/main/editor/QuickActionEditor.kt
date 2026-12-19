@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,6 +20,10 @@ import io.github.wxxsfxyzm.intentx.domain.intent.OpeningApp
 import io.github.wxxsfxyzm.intentx.domain.intent.OpeningPolicy
 import io.github.wxxsfxyzm.intentx.domain.intent.ProfileKind
 import io.github.wxxsfxyzm.intentx.ui.DraftField
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageBodyText
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageDialog
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageDialogAction
+import io.github.wxxsfxyzm.intentx.ui.page.main.PageListRow
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.BaseWidget
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.DropDownMenuWidget
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.SegmentedColumn
@@ -102,23 +104,21 @@ fun QuickActionEditor(
 }
 
 @Composable
-fun OpeningAppDialog(apps: List<OpeningApp>?, onSelect: (OpeningApp) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+fun OpeningAppDialog(show: Boolean, apps: List<OpeningApp>?, onSelect: (OpeningApp) -> Unit, onDismiss: () -> Unit) {
+    PageDialog(
+        show = show,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.select_application)) },
-        text = {
-            if (apps == null || apps.isEmpty()) {
-                Text(stringResource(if (apps == null) R.string.quick_loading else R.string.no_matching_application))
-            } else {
-                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                    items(apps, key = OpeningApp::packageName) { app ->
-                        TextButton(onClick = { onSelect(app) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(app.name, Modifier.padding(vertical = 4.dp))
-                        }
-                    }
+        title = stringResource(R.string.select_application),
+        dismiss = PageDialogAction(stringResource(R.string.cancel), onDismiss),
+    ) {
+        if (apps == null || apps.isEmpty()) {
+            PageBodyText(stringResource(if (apps == null) R.string.quick_loading else R.string.no_matching_application))
+        } else {
+            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                items(apps, key = OpeningApp::packageName) { app ->
+                    PageListRow(app.name, onClick = { onSelect(app) })
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+        }
+    }
 }

@@ -5,6 +5,7 @@ package io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
@@ -18,6 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.menu.GroupedDropdownMenuPopup
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
+import io.github.wxxsfxyzm.intentx.ui.theme.LocalPageBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.material.GlassDefaults
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -32,6 +38,22 @@ fun DropDownMenuWidget(
     data: List<String>,
     onChoiceChange: (Int) -> Unit,
 ) {
+    if (InstallerTheme.useMiuix && choice in data.indices && !isError) {
+        BaseItemContainer {
+            GlassDropdownPreference(
+                title = title,
+                summary = description?.takeUnless { it == data[choice] },
+                items = data,
+                selectedIndex = choice,
+                onSelectedIndexChange = onChoiceChange,
+                enabled = enabled,
+                startAction = os4PreferenceIcon(icon),
+                backdrop = LocalPageBackdrop.current,
+                visuals = GlassPopupDefaults.visuals(style = GlassDefaults.style(InstallerTheme.isDark)),
+            )
+        }
+        return
+    }
     var expanded by remember { mutableStateOf(false) }
     var clickOffset by remember { mutableStateOf(Offset.Zero) }
 

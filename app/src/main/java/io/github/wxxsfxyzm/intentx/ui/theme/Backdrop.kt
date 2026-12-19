@@ -2,6 +2,7 @@
 // Copyright (C) 2026 IntentX contributors
 package io.github.wxxsfxyzm.intentx.ui.theme
 
+import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 @Composable
 fun rememberMaterial3BlurBackdrop(enableBlur: Boolean): LayerBackdrop? {
     if (!enableBlur || !isRenderEffectSupported()) return null
+    if (InstallerTheme.useMiuix && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
     return rememberLayerBackdrop(backgroundColor = MaterialTheme.colorScheme.surfaceContainer)
 }
 

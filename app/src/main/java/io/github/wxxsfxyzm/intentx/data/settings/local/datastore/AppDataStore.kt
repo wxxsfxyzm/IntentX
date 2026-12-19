@@ -41,6 +41,8 @@ class AppDataStore(private val dataStore: DataStore<Preferences>) {
         val ACTIVITY_SORT_ORDER = register(stringPreferencesKey("activity_sort_order"), PreferenceValueType.STRING)
         val ACTIVITY_EXPORTED_FILTER = register(stringPreferencesKey("activity_exported_filter"), PreferenceValueType.STRING)
         val ACTIVITY_ENABLED_FILTER = register(stringPreferencesKey("activity_enabled_filter"), PreferenceValueType.STRING)
+        val UI_USE_MIUIX = register(booleanPreferencesKey("ui_use_miuix"), PreferenceValueType.BOOLEAN)
+        val UI_USE_MIUIX_MONET = register(booleanPreferencesKey("ui_use_miuix_monet"), PreferenceValueType.BOOLEAN)
         val UI_USE_BLUR = register(booleanPreferencesKey("ui_use_blur"), PreferenceValueType.BOOLEAN)
         val THEME_MODE = register(stringPreferencesKey("theme_mode"), PreferenceValueType.STRING)
         val THEME_USE_PURE_BLACK = register(booleanPreferencesKey("theme_use_pure_black"), PreferenceValueType.BOOLEAN)

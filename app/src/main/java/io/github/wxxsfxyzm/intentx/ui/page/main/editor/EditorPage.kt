@@ -182,10 +182,8 @@ fun EditorPage(
             allowOperationSelection = route?.profileId == null && route?.className == null,
         )
     }
-    if (showApps) {
-        OpeningAppDialog(apps, onSelect = {
-            viewModel.dispatch(EditorViewAction.SetField(EditorField.PackageName, it.packageName))
-            showApps = false
-        }, onDismiss = { showApps = false })
-    }
+    OpeningAppDialog(showApps, apps, onSelect = {
+        viewModel.dispatch(EditorViewAction.SetField(EditorField.PackageName, it.packageName))
+        showApps = false
+    }, onDismiss = { showApps = false })
 }

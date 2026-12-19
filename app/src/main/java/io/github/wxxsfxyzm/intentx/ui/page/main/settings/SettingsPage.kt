@@ -4,6 +4,7 @@
 package io.github.wxxsfxyzm.intentx.ui.page.main.settings
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -46,12 +48,16 @@ import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,14 +65,25 @@ import io.github.wxxsfxyzm.intentx.ui.icons.AppIcons
 import io.github.wxxsfxyzm.intentx.ui.library.FloatingBottomBar
 import io.github.wxxsfxyzm.intentx.ui.library.FloatingBottomBarDefaults
 import io.github.wxxsfxyzm.intentx.ui.library.FloatingBottomBarMode
+import io.github.wxxsfxyzm.intentx.ui.navigation.LocalMainNavigationActions
 import io.github.wxxsfxyzm.intentx.ui.navigation.MainPagerState
 import io.github.wxxsfxyzm.intentx.ui.navigation.NavigationTab
+import io.github.wxxsfxyzm.intentx.ui.navigation.mainNavigationAction
 import io.github.wxxsfxyzm.intentx.ui.page.main.IntentXMainTab
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
 import io.github.wxxsfxyzm.intentx.ui.theme.installerMaterial3BlurEffect
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassMotion
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * Compact Screen Layout (Portrait/Phone)
@@ -92,7 +109,7 @@ fun Material3SettingsCompactLayout(
         contentWindowInsets = WindowInsets(),
         bottomBar = {
             if (useFloatingBottomBar) {
-                Material3FloatingBottomBar(
+                MainFloatingBottomBar(
                     mainPagerState = mainPagerState,
                     tabs = tabs,
                     configCount = configCount,
@@ -147,7 +164,7 @@ fun Material3SettingsWideScreenLayout(
             modifier = Modifier.fillMaxSize(),
             contentWindowInsets = WindowInsets(),
             bottomBar = {
-                Material3FloatingBottomBar(
+                MainFloatingBottomBar(
                     mainPagerState = mainPagerState,
                     tabs = tabs,
                     configCount = configCount,
@@ -193,12 +210,59 @@ fun Material3SettingsWideScreenLayout(
 }
 
 @Composable
-private fun Material3FloatingBottomBar(
+private fun MainFloatingBottomBar(
     mainPagerState: MainPagerState,
     tabs: List<NavigationTab>,
     configCount: Int,
     backdrop: LayerBackdrop?,
 ) {
+    if (InstallerTheme.useMiuix) {
+        val items = remember(tabs) {
+            tabs.map { GlassNavigationItem(icon = it.icon, label = it.label, contentDescription = it.label) }
+        }
+        // The glass bar fills its constraints, so give it a width that fits the tabs instead of the window.
+        val density = LocalDensity.current
+        val textMeasurer = rememberTextMeasurer()
+        val labelStyle = MiuixTheme.textStyles.footnote2.copy(
+            fontSize = with(density) {
+                if (fontScale >= 1.6f) GlassNavigationBarDefaults.LargeLabelSize.toSp() else GlassNavigationBarDefaults.LabelSize.toSp()
+            },
+        )
+        val slotWidth = remember(tabs, labelStyle, density) {
+            val widestLabel = tabs.maxOf { textMeasurer.measure(it.label, labelStyle, maxLines = 1).size.width }
+            with(density) { maxOf(widestLabel.toDp() + 32.dp, 76.dp) }
+        }
+        val action = LocalMainNavigationActions.current?.let { mainNavigationAction(mainPagerState.selectedPage, it) }
+        // The bar reserves room for its trailing action inside its own width; follow its show/hide.
+        val actionWidth by animateDpAsState(
+            targetValue = if (action != null) GlassNavigationBarDefaults.Height + GlassNavigationBarDefaults.ActionSpacing else 0.dp,
+            animationSpec = GlassMotion.navShowHide(),
+            label = "mainNavigationActionWidth",
+        )
+        val barWidth = slotWidth * tabs.size + GlassNavigationBarDefaults.ContentPaddingHorizontal * 2 + actionWidth
+        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.BottomCenter) {
+            GlassNavigationBar(
+                items = items,
+                selectedIndex = mainPagerState.selectedPage,
+                onSelect = { mainPagerState.animateToPage(it) },
+                backdrop = backdrop,
+                modifier = Modifier.widthIn(max = barWidth),
+                style = GlassDefaults.style(InstallerTheme.isDark),
+                trailingAction = action?.let {
+                    {
+                        GlassIconButton(
+                            onClick = it.onClick,
+                            backdrop = backdrop,
+                            size = GlassNavigationBarDefaults.Height,
+                            style = GlassDefaults.style(InstallerTheme.isDark),
+                            shadow = GlassShadows.Float,
+                        ) { Icon(it.icon, it.label) }
+                    }
+                },
+            )
+        }
+        return
+    }
     val fallbackBackdrop = rememberLayerBackdrop()
     val floatingBackdrop = backdrop ?: fallbackBackdrop
 

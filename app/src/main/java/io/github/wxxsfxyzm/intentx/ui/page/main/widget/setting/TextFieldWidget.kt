@@ -52,6 +52,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.wxxsfxyzm.intentx.R
+import io.github.wxxsfxyzm.intentx.ui.theme.InstallerTheme
+import io.github.wxxsfxyzm.intentx.ui.theme.LocalOnGlassSurface
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults as MiuixTextFieldDefaults
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun TextFieldWidget(
@@ -147,6 +155,78 @@ fun TextFieldWidget(
 ) {
     @Suppress("NAME_SHADOWING")
     val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
+    if (InstallerTheme.useMiuix && onClick == null) {
+        val glass = LocalOnGlassSurface.current
+        val fieldModifier = Modifier.fillMaxWidth().then(textFieldModifier)
+        val label = title
+        val miuixStyle = MiuixTheme.textStyles.main
+        val border = if (isError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary
+        val content: @Composable () -> Unit = {
+            if (glass) {
+                GlassTextField(
+                    state = state,
+                    modifier = fieldModifier,
+                    colors = GlassTextFieldDefaults.textFieldColors(borderColor = border),
+                    label = label,
+                    useLabelAsPlaceholder = useLabelAsPlaceholder,
+                    enabled = enabled,
+                    readOnly = readOnly,
+                    inputTransformation = inputTransformation,
+                    outputTransformation = outputTransformation,
+                    keyboardOptions = keyboardOptions,
+                    onKeyboardAction = onKeyboardAction,
+                    textStyle = miuixStyle,
+                    lineLimits = lineLimits,
+                    leadingIcon = leadingContent,
+                    trailingIcon = trailingContent,
+                    onTextLayout = onTextLayout,
+                    interactionSource = interactionSource,
+                    cursorBrush = SolidColor(border),
+                    scrollState = scrollState,
+                )
+            } else {
+                MiuixTextField(
+                    state = state,
+                    modifier = fieldModifier,
+                    colors = MiuixTextFieldDefaults.textFieldColors(borderColor = border),
+                    label = label,
+                    useLabelAsPlaceholder = useLabelAsPlaceholder,
+                    enabled = enabled,
+                    readOnly = readOnly,
+                    inputTransformation = inputTransformation,
+                    outputTransformation = outputTransformation,
+                    keyboardOptions = keyboardOptions,
+                    onKeyboardAction = onKeyboardAction,
+                    textStyle = miuixStyle,
+                    lineLimits = lineLimits,
+                    leadingIcon = leadingContent,
+                    trailingIcon = trailingContent,
+                    onTextLayout = onTextLayout,
+                    interactionSource = interactionSource,
+                    cursorBrush = SolidColor(border),
+                    scrollState = scrollState,
+                )
+            }
+            val hint = error.ifBlank { supportingText }
+            if (hint.isNotBlank()) {
+                MiuixText(
+                    text = hint,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = if (isError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+        }
+        if (glass) {
+            Column(modifier.fillMaxWidth()) { content() }
+        } else {
+            // Miuix fields carry their own fill, so inset them inside the list group.
+            BaseItemContainer(modifier) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { content() }
+            }
+        }
+        return
+    }
     val focusRequester = remember { FocusRequester() }
     val focused by interactionSource.collectIsFocusedAsState()
     val isClickableMode = onClick != null

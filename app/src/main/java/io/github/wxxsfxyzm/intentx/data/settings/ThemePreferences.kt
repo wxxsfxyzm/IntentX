@@ -39,6 +39,8 @@ class ThemePreferences(private val store: AppDataStore) {
             val available = PresetColors
             val seed = available.firstOrNull { it.color.toArgb() == manual }?.color ?: available[0].color
             ThemeSettingsState(
+                useMiuix = prefs[AppDataStore.UI_USE_MIUIX] ?: false,
+                useMiuixMonet = prefs[AppDataStore.UI_USE_MIUIX_MONET] ?: false,
                 useBlur = prefs[AppDataStore.UI_USE_BLUR] ?: (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU),
                 themeMode = ThemeMode.fromValueOrDefault(prefs[AppDataStore.THEME_MODE].orEmpty()),
                 usePureBlack = prefs[AppDataStore.THEME_USE_PURE_BLACK] ?: false,
@@ -56,6 +58,8 @@ class ThemePreferences(private val store: AppDataStore) {
     val themeStateFlow: Flow<ThemeState> = settings.map {
         ThemeState(
             isLoaded = true, themeMode = it.themeMode, paletteStyle = it.paletteStyle,
+            useMiuix = it.useMiuix,
+            useMiuixMonet = it.useMiuixMonet,
             usePureBlack = it.usePureBlack,
             colorSpec = it.colorSpec, useDynamicColor = it.useDynamicColor,
             seedColor = it.seedColor.toArgb(), useBlur = it.useBlur,
@@ -68,6 +72,10 @@ class ThemePreferences(private val store: AppDataStore) {
     suspend fun update(action: ThemeSettingsAction) {
         store.edit { prefs ->
             when (action) {
+                is ThemeSettingsAction.SetUseMiuix -> prefs[AppDataStore.UI_USE_MIUIX] = action.use
+
+                is ThemeSettingsAction.SetUseMiuixMonet -> prefs[AppDataStore.UI_USE_MIUIX_MONET] = action.use
+
                 is ThemeSettingsAction.SetUseBlur -> prefs[AppDataStore.UI_USE_BLUR] = action.enable
 
                 is ThemeSettingsAction.SetThemeMode -> prefs[AppDataStore.THEME_MODE] = action.mode.name
