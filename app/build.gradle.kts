@@ -104,7 +104,7 @@ dependencies {
     implementation(libs.miuix.core)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.blur)
-    implementation(libs.miuix.shader)
+    implementation(libs.miuix.material)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)

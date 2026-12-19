@@ -13,7 +13,7 @@ import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
-import top.yukonga.miuix.kmp.shader.isRenderEffectSupported
+import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 
 /**
  * Remember a LayerBackdrop for Material 3 with a surfaceContainer background
@@ -25,11 +25,7 @@ import top.yukonga.miuix.kmp.shader.isRenderEffectSupported
 @Composable
 fun rememberMaterial3BlurBackdrop(enableBlur: Boolean): LayerBackdrop? {
     if (!enableBlur || !isRenderEffectSupported()) return null
-    val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
-    return rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    return rememberLayerBackdrop(backgroundColor = MaterialTheme.colorScheme.surfaceContainer)
 }
 
 /**

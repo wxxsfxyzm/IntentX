@@ -9,8 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.PaletteStyle as MaterialKolorPaletteStyle
-import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
+import com.materialkolor.material3.dynamicColorScheme as materialKolorColorScheme
 import io.github.wxxsfxyzm.intentx.domain.settings.model.preferences.theme.PaletteStyle
 import io.github.wxxsfxyzm.intentx.domain.settings.model.preferences.theme.ThemeColorSpec
 
@@ -42,7 +42,7 @@ fun dynamicColorScheme(
     }
 
     // Generate and return the color scheme using materialkolor
-    return dynamicColorScheme(
+    return materialKolorColorScheme(
         seedColor = keyColor,
         isDark = isDark,
         style = mkStyle,
