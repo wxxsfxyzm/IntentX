@@ -190,7 +190,7 @@ class CatalogViewModel(
                         reload()
                     }
                 }
-                reload()
+                reload(keepActivityResults = _uiState.value.searchActivities)
             }
 
             CatalogViewAction.StopObserving -> {
@@ -231,7 +231,7 @@ class CatalogViewModel(
         }
     }
 
-    private fun reload() {
+    private fun reload(keepActivityResults: Boolean = false) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, loadFailed = false) }
@@ -240,7 +240,8 @@ class CatalogViewModel(
             Timber.d("Loading catalog: package=%s, tab=%s", packageName, _uiState.value.componentTab)
             if (packageName == null) {
                 activityIndexJob?.cancel()
-                activitySource = emptyList()
+                // On resume, keep filtering the previous index until its replacement is ready.
+                if (!keepActivityResults) activitySource = emptyList()
                 activityIndexReady = false
             }
             try {

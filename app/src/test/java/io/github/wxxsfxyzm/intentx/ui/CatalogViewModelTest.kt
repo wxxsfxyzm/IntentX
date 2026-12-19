@@ -20,6 +20,7 @@ import io.github.wxxsfxyzm.intentx.ui.page.main.catalog.CatalogItem
 import io.github.wxxsfxyzm.intentx.ui.page.main.catalog.CatalogViewAction
 import io.github.wxxsfxyzm.intentx.ui.page.main.catalog.CatalogViewEvent
 import io.github.wxxsfxyzm.intentx.ui.page.main.catalog.CatalogViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -73,6 +74,30 @@ class CatalogViewModelTest {
         model.dispatch(CatalogViewAction.SetShowSystem(false))
         model.uiState.first { it.items.isEmpty() }
         assertEquals(1, provider.appScans)
+    }
+
+    @Test
+    fun returningToSearchKeepsActivityResultsUntilTheNewIndexIsReady() = runTest {
+        val provider = FakeProvider()
+        val settings = FakeSettings().apply { catalogSearchActivities.value = true }
+        val model = CatalogViewModel(SavedStateHandle(mapOf("query" to "hidden")), provider, settings)
+        store.put("catalog", model)
+        model.dispatch(CatalogViewAction.StartObserving())
+        val oldId = "alpha.app.HiddenActivity"
+        model.uiState.first { !it.isLoading && it.items.singleOrNull()?.id == oldId }
+        model.dispatch(CatalogViewAction.StopObserving)
+
+        val refresh = CompletableDeferred<List<ActivityTarget>>()
+        provider.nextIndex = refresh
+        provider.apps += provider.app("new.app", "Hidden app")
+        model.dispatch(CatalogViewAction.StartObserving())
+        val refreshing = model.uiState.first { state -> state.items.any { it.id == "new.app" } }
+        assertEquals(setOf(oldId, "new.app"), refreshing.items.map { it.id }.toSet())
+
+        val newId = "alpha.app.HiddenReplacement"
+        refresh.complete(listOf(ActivityTarget("alpha.app", newId, "Hidden", true, true, null, 2)))
+        val updated = model.uiState.first { state -> state.items.any { it.id == newId } }
+        assertEquals(setOf(newId, "new.app"), updated.items.map { it.id }.toSet())
     }
 
     @Test
@@ -273,6 +298,7 @@ class CatalogViewModelTest {
         var receiverScans = 0
         var receivers = emptyList<ReceiverTarget>()
         var activities: List<ActivityTarget>? = null
+        var nextIndex: CompletableDeferred<List<ActivityTarget>>? = null
         var fail = false
         var apps = listOf(app("beta.app", "Beta"), app("system.app", "系统设置", true), app("alpha.app", "Alpha"))
 
@@ -281,6 +307,8 @@ class CatalogViewModelTest {
             if (fail) error("Test scan failure")
             return apps
         }
+
+        override suspend fun getAllActivities(): List<ActivityTarget> = nextIndex?.await() ?: getActivities("alpha.app")
 
         override suspend fun getActivities(packageName: String): List<ActivityTarget> {
             activityPackage = packageName
@@ -313,6 +341,7 @@ class CatalogViewModelTest {
         override val catalogReverseOrder = MutableStateFlow(false)
         override val catalogShowPackageName = MutableStateFlow(true)
         override val catalogHideOverlays = MutableStateFlow(false)
+        override val catalogSearchActivities = MutableStateFlow(false)
         override val activitySortOrder = MutableStateFlow(ActivitySortOrder.Label)
         override val activityExportedFilter = MutableStateFlow(ActivityStatusFilter.All)
         override val activityEnabledFilter = MutableStateFlow(ActivityStatusFilter.All)
