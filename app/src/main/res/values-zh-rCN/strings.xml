@@ -71,6 +71,7 @@
     <string name="operation_broadcast">广播</string>
     <string name="send_broadcast">发送广播</string>
     <string name="activities">Activity</string>
+    <string name="clear_search">清空搜索内容</string>
     <string name="search_apps">搜索应用名称或包名</string>
     <string name="search_apps_and_activities">搜索应用或 Activity</string>
     <string name="system_apps">显示系统应用</string>

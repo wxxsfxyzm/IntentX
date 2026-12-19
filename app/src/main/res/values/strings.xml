@@ -66,6 +66,7 @@
     <string name="operation_broadcast">Broadcast</string>
     <string name="send_broadcast">Send broadcast</string>
     <string name="activities">Activities</string>
+    <string name="clear_search">Clear search</string>
     <string name="search_apps">Search name or package</string>
     <string name="search_apps_and_activities">Search apps or activities</string>
     <string name="system_apps">Show system apps</string>

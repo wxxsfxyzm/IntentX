@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +34,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -48,6 +49,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.wxxsfxyzm.intentx.R
 import io.github.wxxsfxyzm.intentx.data.catalog.AppIconLoader
 import io.github.wxxsfxyzm.intentx.domain.catalog.ActivitySortOrder
@@ -57,10 +61,8 @@ import io.github.wxxsfxyzm.intentx.domain.intent.IntentOperation
 import io.github.wxxsfxyzm.intentx.ui.navigation.LocalNavigator
 import io.github.wxxsfxyzm.intentx.ui.navigation.Route
 import io.github.wxxsfxyzm.intentx.ui.page.main.widget.menu.GroupedDropdownMenuPopup
-import io.github.wxxsfxyzm.intentx.ui.page.main.widget.setting.TextFieldWidget
 import io.github.wxxsfxyzm.intentx.ui.util.CollectUiEvents
 import io.github.wxxsfxyzm.intentx.ui.util.ImeDismissalFocusScope
-import io.github.wxxsfxyzm.intentx.ui.util.clearFocusOnImeDismiss
 import kotlinx.coroutines.awaitCancellation
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -157,11 +159,23 @@ fun CatalogSearchField(packageName: String? = null, active: Boolean = true) {
     } else {
         route is Route.Activities && route.packageName == packageName
     }
+    val query = remember(viewModel) { TextFieldState(state.query) }
+    LaunchedEffect(viewModel, query) {
+        snapshotFlow { query.text.toString() }.collect { text ->
+            if (text != viewModel.uiState.value.query) {
+                viewModel.dispatch(CatalogViewAction.SetQuery(text))
+            }
+        }
+    }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = isCurrentPage && query.text.isNotEmpty(),
+        onBackCompleted = { query.clearText() },
+    )
     ImeDismissalFocusScope(enabled = isCurrentPage) {
-        TextFieldWidget(
-            value = state.query,
-            onValueChange = { viewModel.dispatch(CatalogViewAction.SetQuery(it)) },
-            title = stringResource(
+        CompactSearchBar(
+            state = query,
+            placeholder = stringResource(
                 when {
                     packageName != null && state.componentTab == IntentOperation.Broadcast -> R.string.search_receivers
                     packageName != null -> R.string.search_activities
@@ -169,13 +183,9 @@ fun CatalogSearchField(packageName: String? = null, active: Boolean = true) {
                     else -> R.string.search_apps
                 },
             ),
-            leadingContent = { Icon(Icons.Outlined.Search, null) },
-            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            textFieldModifier = Modifier.clearFocusOnImeDismiss(),
-            useLabelAsPlaceholder = true,
         )
     }
 }
